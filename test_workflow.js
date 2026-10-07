@@ -283,7 +283,7 @@ targetWorkflows.forEach(wfFile => {
   }
 
   // Validate Error Diagnostics logic (if Error Handler workflow)
-  const diagNode = wf.nodes.find(n => n.name === 'Format Error Diagnostics');
+  const diagNode = wf.nodes.find(n => n.name.startsWith('Format Error Diagnostics'));
   if (diagNode) {
     const jsCode = diagNode.parameters.jsCode;
     function runDiagnostics(inputItem) {
@@ -305,46 +305,61 @@ targetWorkflows.forEach(wfFile => {
         input: {
           execution: {
             id: '500',
-            url: 'http://localhost:5678/workflow/zkdnKLFAWNY1fmGm/executions/500',
+            url: 'http://localhost:5678/execution/500',
             error: {
               level: 'warning',
               description: '[GoogleGenerativeAI Error]: [400] API key not valid. Please pass a valid API key.'
             },
             lastNodeExecuted: 'Extract Grant Fields'
           },
-          workflow: { id: 'zkdnKLFAWNY1fmGm', name: 'G12-CHI Multi-Grant Discovery & Pre-Filling Pipeline' }
+          workflow: { id: 'zkdnKLFAWNY1fmGm', name: 'G12-CHI Grant-Eligibility Matching Workflow' }
         },
-        assert: (res) => res[0].json.category === 'AI_INFERENCE_FAILURE' && res[0].json.severity_color === '#E01E5A' && res[0].json.slack_text.includes('Extract Grant Fields')
+        assert: (res) => res[0].json.category.includes('GOOGLE GEMINI API KEY INVALID') && res[0].json.severity_color === '#E01E5A' && res[0].json.slack_text.includes('Extract Grant Fields')
       },
       {
-        name: 'E2. Web Scraping 403 Forbidden Cloudflare Block',
+        name: 'E2. Web Scraping Network Timeout / Fetch Failed',
         input: {
           execution: {
             id: '501',
-            url: 'http://localhost:5678/workflow/zkdnKLFAWNY1fmGm/executions/501',
+            url: 'http://localhost:5678/execution/501',
             error: {
-              message: '403 Forbidden: Cloudflare anti-bot challenge blocked scraper'
+              message: 'fetch failed: ETIMEDOUT connection dropped'
             },
             lastNodeExecuted: 'HTTP Request - Opportunity Desk'
           },
-          workflow: { id: 'zkdnKLFAWNY1fmGm', name: 'G12-CHI Multi-Grant Discovery & Pre-Filling Pipeline' }
+          workflow: { id: 'zkdnKLFAWNY1fmGm', name: 'G12-CHI Grant-Eligibility Matching Workflow' }
         },
-        assert: (res) => res[0].json.category === 'WEB_SCRAPING_NETWORK_ERROR' && res[0].json.severity_color === '#ECB22E'
+        assert: (res) => res[0].json.category.includes('NETWORK / TIMEOUT ERROR') && res[0].json.remediation.includes('timeout')
       },
       {
-        name: 'E3. Google Workspace OAuth Token Expired (401)',
+        name: 'E3. Unsupported Model Selection (gemini-3 preview)',
         input: {
           execution: {
             id: '502',
-            url: 'http://localhost:5678/workflow/zkdnKLFAWNY1fmGm/executions/502',
+            url: 'http://localhost:5678/execution/502',
             error: {
-              description: 'Google Drive API: 401 Unauthorized invalid_grant token expired'
+              description: 'Model models/gemini-3-flash-preview is not supported or not found'
             },
-            lastNodeExecuted: 'Create Weekly Pre-Fill Doc'
+            lastNodeExecuted: 'Google Gemini Chat Model'
           },
-          workflow: { id: 'zkdnKLFAWNY1fmGm', name: 'G12-CHI Multi-Grant Discovery & Pre-Filling Pipeline' }
+          workflow: { id: 'zkdnKLFAWNY1fmGm', name: 'G12-CHI Grant-Eligibility Matching Workflow' }
         },
-        assert: (res) => res[0].json.category === 'GOOGLE_WORKSPACE_AUTH_ERROR' && res[0].json.remediation.includes('Google')
+        assert: (res) => res[0].json.category.includes('UNSUPPORTED MODEL SELECTION') && res[0].json.remediation.includes('gemini-1.5-flash')
+      },
+      {
+        name: 'E4. Google AI Studio 429 Quota Exceeded',
+        input: {
+          execution: {
+            id: '503',
+            url: 'http://localhost:5678/execution/503',
+            error: {
+              description: 'Resource has been exhausted: [429] Quota exceeded for quota metric'
+            },
+            lastNodeExecuted: 'AI Agent'
+          },
+          workflow: { id: 'zkdnKLFAWNY1fmGm', name: 'G12-CHI Grant-Eligibility Matching Workflow' }
+        },
+        assert: (res) => res[0].json.category.includes('API RATE LIMIT EXCEEDED') && res[0].json.severity_color === '#ECB22E'
       }
     ];
 
