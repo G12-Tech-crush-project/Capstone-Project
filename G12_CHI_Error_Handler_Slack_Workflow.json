@@ -53,7 +53,7 @@
       "webhookId": "7fcf772e-034c-4b62-936e-c5a82e246c97",
       "credentials": {
         "slackOAuth2Api": {
-          "id": "VXdaKol3iv9ZSxQs",
+          "id": "SLACK_OAUTH2_CREDENTIALS_PLACEHOLDER",
           "name": "Slack account 2"
         }
       },
