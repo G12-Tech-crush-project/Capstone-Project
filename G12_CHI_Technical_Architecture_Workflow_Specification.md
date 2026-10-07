@@ -1554,3 +1554,45 @@ PURSUIT / FINAL APPLICATION
 The central technical principle is:
 
 **Automate the repetitive work, preserve evidence, make scoring deterministic, and keep final grant decisions and submissions with G12-CHI staff.**
+
+---
+
+# 39. Production Realized Node Architecture (34-Node Implementation)
+
+The production system is delivered via `G12_CHI_Grant_Eligibility_Matching_Workflow.json`. The table below documents each operational node, its exact n8n node type, and its role across the 6 pipeline phases:
+
+| Phase | Node Name | n8n Node Type | Version | Operational Function |
+| :--- | :--- | :--- | :---: | :--- |
+| **P1** | `Weekly Schedule Trigger` | `n8n-nodes-base.scheduleTrigger` | 1 | Triggers weekly Monday at 6:00 AM WAT. |
+| **P1** | `Source List` | `n8n-nodes-base.set` | 3.4 | Stores 20 curated URLs (multilateral, foundation, PDF RFPs). |
+| **P1** | `Split Out Sources` | `n8n-nodes-base.splitOut` | 1 | Unrolls sources array into individual stream items. |
+| **P1** | `IF: Has Guidance PDF?` | `n8n-nodes-base.if` | 2.2 | Evaluates if the URL links to a `.pdf` guidelines document. |
+| **P1** | `Firecrawl Scrape PDF Guidance` | `n8n-nodes-base.httpRequest` | 4.2 | Calls Firecrawl (`POST /v1/scrape`) to deep scrape PDF markdown. |
+| **P1** | `Merge PDF Deep Content` | `n8n-nodes-base.code` | 2 | Enriches grant record with PDF-extracted states, budget, and CAC rules. |
+| **P1** | `Resolve Portal & PDF Links` | `n8n-nodes-base.code` | 2 | Normalizes GMS links (Grantelope, Submittable) and captures support emails. |
+| **P1** | `Firecrawl Scrape` | `n8n-nodes-base.httpRequest` | 4.2 | Scrapes regular webpage HTML into structured markdown. |
+| **P1** | `Normalize Scrape Fields` | `n8n-nodes-base.set` | 3.5 | Normalizes `source_url` and markdown payload. |
+| **P1** | `Remove Duplicates` | `n8n-nodes-base.removeDuplicates` | 2 | Deduplicates discovery stream by `source_url`. |
+| **P1** | `Merge` | `n8n-nodes-base.merge` | 3.2 | Consolidates PDF and web scraped streams into a single extractor input. |
+| **P2** | `Extract Grant Fields` | `@n8n/n8n-nodes-langchain.informationExtractor` | 1.2 | Extracts 9 canonical fields without hallucination (temp: 0). |
+| **P2** | `Google Gemini Chat Model` | `@n8n/n8n-nodes-langchain.lmChatGoogleGemini` | 1.1 | Provides language model intelligence for deterministic extraction. |
+| **P3** | `Score Against Org Profile` | `n8n-nodes-base.code` | 2 | Evaluates 30/20/20/15/10/5 weights and executes CAMA legal-status check. |
+| **P3** | `Filter Score >= 60` | `n8n-nodes-base.if` | 2.2 | Gatekeeper filtering grants meeting the Review floor ($\ge 60$ pts). |
+| **P4** | `Draft Application Boilerplate` | `@n8n/n8n-nodes-langchain.agent` | 1.7 | AI Agent drafting 6 standardized proposal sections (`[DRAFT — verify before use]`). |
+| **P4** | `Google Gemini Chat Model1` | `@n8n/n8n-nodes-langchain.lmChatGoogleGemini` | 1.1 | Powers the proposal drafting agent. |
+| **P4** | `Postgres PGVector Store` | `@n8n/n8n-nodes-langchain.vectorStorePGVector` | 1.3 | RAG vector store tool exposing G12-CHI approved historical narratives. |
+| **P4** | `Embeddings Google Gemini` | `@n8n/n8n-nodes-langchain.embeddingsGoogleGemini` | 1 | Generates semantic embeddings for vector retrieval. |
+| **P4** | `Consolidate Weekly Drafts` | `n8n-nodes-base.code` | 2 | Resolves grant metadata by index to prevent header repetition. |
+| **P4** | `Create Weekly Pre-Fill Doc` | `n8n-nodes-base.googleDocs` | 2 | Creates Google Doc in designated folder for the weekly run. |
+| **P4** | `Insert Pre-Fill Content` | `n8n-nodes-base.googleDocs` | 2 | Updates the created Google Doc with complete boilerplate proposals. |
+| **P5** | `Loop Node` | `n8n-nodes-base.splitInBatches` | 3 | True SplitInBatches loop (`batchSize: 1`) iterating through qualifying grants. |
+| **P5** | `Format Digest Row` | `n8n-nodes-base.set` | 3.4 | Formats each opportunity into the 9 canonical weekly shortlist fields. |
+| **P5** | `Aggregate Into Digest` | `n8n-nodes-base.aggregate` | 1 | Aggregates all formatted shortlist items once loop signals `done`. |
+| **P5** | `Email Shortlist to Grants Contact` | `n8n-nodes-base.gmail` | 2.2 | Sends responsive HTML executive cards with `<14 days` urgency badges. |
+| **P6** | `Log Run Monitoring Stats` | `n8n-nodes-base.code` | 2 | Computes run execution statistics (scraped, scored, shortlisted, urgent). |
+| **P6** | `Send Run Report to Slack (OAuth)` | `n8n-nodes-base.slack` | 2.2 | Pushes executive execution telemetry to `#grant-report-channel`. |
+| **Meta** | `Sticky Notes (x6)` | `n8n-nodes-base.stickyNote` | 1 | Visual architecture documentation for Phases 1–6 on the canvas. |
+
+---
+
+**End of Document**

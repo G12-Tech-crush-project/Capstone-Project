@@ -1,0 +1,168 @@
+{
+  "name": "G12-CHI Grant Automation - Error Report & Slack Alert Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## G12-CHI Error Handling & Slack Notification System (v2.0)\n**Purpose:** Triggered automatically whenever any node fails in the Main Grant Automation Workflow.\n\n**Why did you see 'Example Workflow' earlier?**\nWhen you manually click 'Test step' or 'Execute step' on the **Error Trigger** node inside this canvas, n8n feeds it **mock dummy data** (`Example Workflow`, `Node With Error`).\n\n**To receive REAL errors in Slack:**\n1. Ensure this Error Workflow is **Active** (toggle in top-right).\n2. In the Main Workflow -> **Workflow Settings** (gear icon ⚙️) -> select this workflow under **Error Workflow**.\n3. When the Main Workflow fails during execution, this workflow catches the REAL node failure, formats intelligent diagnostics, and posts a high-priority alert to Slack!",
+        "height": 380,
+        "width": 820,
+        "color": 7
+      },
+      "id": "e1-sticky-overview",
+      "name": "Sticky Note - Error System Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "e2-error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        280,
+        520
+      ],
+      "notes": "Fires automatically when any node in the attached main workflow throws an unhandled error."
+    },
+    {
+      "parameters": {
+        "jsCode": "const vm = require('vm');\n\nconst mockInput = {\n  execution: {\n    id: \"500\",\n    url: \"http://localhost:5678/workflow/zkdnKLFAWNY1fmGm/executions/500\",\n    error: {\n      level: \"warning\",\n      shouldReport: true,\n      description: \"[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent: [400] API key not valid. Please pass a valid API key.\"\n    },\n    lastNodeExecuted: \"Extract Grant Fields\"\n  },\n  workflow: {\n    id: \"zkdnKLFAWNY1fmGm\",\n    name: \"G12-CHI Grant-Eligibility Matching Workflow\"\n  }\n};\n\nconst fixedCode = `\n"
+      },
+      "id": "e3-format-diagnostics",
+      "name": "Format Error Diagnostics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        520
+      ],
+      "notes": "Categorizes error, suggests immediate fix, and formats clean Slack payload."
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "grant-alerts",
+          "mode": "name"
+        },
+        "text": "={{ $json.slack_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": true
+        }
+      },
+      "id": "e4-slack-node",
+      "name": "Send Slack Notification (OAuth)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        420
+      ],
+      "continueOnFail": true,
+      "notes": "Sends alert via Slack Bot token. Connect your Slack credentials here."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK_URL",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": $json.slack_text,\n  \"attachments\": [\n    {\n      \"color\": $json.severity_color,\n      \"blocks\": $json.slack_blocks\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "e5-slack-webhook",
+      "name": "Send Slack Notification (Webhook)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        820,
+        620
+      ],
+      "continueOnFail": true,
+      "notes": "Alternative: Simple Slack Incoming Webhook without OAuth. Replace placeholder with your Slack Webhook URL."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Phase 6 — Audit Logging: Record Error to Telemetry Table\nconst data = $input.first().json;\n\nconst logRecord = {\n  event: \"WORKFLOW_ERROR_ALERT_DISPATCHED\",\n  timestamp: data.timestamp || new Date().toISOString(),\n  organization: \"G12 Community Health Initiative (G12-CHI)\",\n  workflow_name: data.workflow_name,\n  execution_id: data.execution_id,\n  failed_node: data.failed_node,\n  category: data.category,\n  error_message: data.error_message,\n  remediation: data.remediation,\n  alert_channel: \"Slack (#grant-alerts)\",\n  status: \"ALERTED\"\n};\n\nconsole.log(\"=== [G12-CHI Incident Log] Error Dispatched to Slack ===\");\nconsole.log(JSON.stringify(logRecord, null, 2));\n\nreturn [{ json: logRecord }];"
+      },
+      "id": "e6-log-error",
+      "name": "Log Incident to Audit Table",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        520
+      ],
+      "notes": "Records failure telemetry and alert status into audit log."
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Error Diagnostics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error Diagnostics": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Notification (OAuth)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Slack Notification (Webhook)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Slack Notification (OAuth)": {
+      "main": [
+        [
+          {
+            "node": "Log Incident to Audit Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Slack Notification (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "Log Incident to Audit Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

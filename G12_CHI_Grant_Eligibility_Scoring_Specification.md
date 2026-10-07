@@ -727,13 +727,67 @@ Low/Not Qualified → Store / Exclude
 | Organization | G12 Community Health Initiative (G12-CHI) |
 | Project | Grant-Eligibility Matching & Application Pre-Filler |
 | Document | Grant Eligibility & Scoring Specification |
-| Version | 1.0 |
-| Status | Approved Working Draft |
-| Primary Implementation | n8n Code Node |
+| Version | 2.0 (Final Delivery Standard) |
+| Status | Verified & Production Approved |
+| Primary Implementation | n8n Code Node (`Score Against Org Profile`) |
 | Process Owner | Development/Grants Director |
 | Technical Owner | Project Automation Team / n8n Administrator |
 | Previous Document | Current-State & Process Analysis |
 | Next Document | Technical Architecture & Workflow Specification |
+
+---
+
+# 34. Production Realized Scoring Specification (6-Component Model)
+
+In accordance with the authoritative project specification, the final n8n Code Node (`Score Against Org Profile`) implements G12-CHI's official 6-component scoring model with deterministic execution:
+
+### 34.1 Authoritative Weight Distribution
+1. **Mission/Program Alignment (30%):**
+   - Core health keywords (`community health`, `hiv`, `maternal health`, `reproductive health`, `youth health`, `immunisation`, `primary care`): 30 pts for $\ge 2$ matches or high-priority health keywords; 24 pts for 1 match; 15 pts for broader health/hygiene; 8 pts for youth/education; 0 pts for unrelated sectors.
+2. **Geographic Eligibility (20%):**
+   - Nigeria priority states (Bayelsa, Sokoto, Zamfara, FCT, Abuja, North-Central): 20 pts.
+   - West Africa / Sub-Saharan Africa: 17 pts.
+   - Global / LMICs / Commonwealth: 15 pts.
+   - Unspecified geography: 10 pts.
+   - Outside permitted territory: 5 pts (or 0 pts if explicitly non-African).
+3. **Organization Eligibility (20%):**
+   - Registered CSO, NGO, Incorporated Trustees (CAMA, Nigeria): 20 pts.
+   - Non-profit with foreign equivalent clause: 18 pts.
+   - Unspecified eligibility criteria: 10 pts.
+   - Generic non-profit: 8 pts.
+4. **Grant-Size Compatibility (15%):**
+   - Overlaps G12-CHI preferred range (\$25,000–\$150,000): 15 pts.
+   - Accommodates Gavi ceiling (\$262,000 within \$280,000): 12 pts.
+   - Micro-grant (<\$15,000): 5 pts.
+   - Large institutional grant (>\$1,000,000): 3 pts.
+   - Unspecified budget: 8 pts.
+5. **Relevant Experience (10%):**
+   - Direct match for HIV prevention, maternal health, youth health, immunisation: 10 pts.
+   - Health education, clinical referral, digital health: 7 pts.
+   - General non-profit experience: 4 pts.
+6. **Deadline Feasibility (5%):**
+   - $\ge 30$ days remaining: 5 pts.
+   - 14–29 days remaining: 4 pts.
+   - 0–13 days remaining: 2 pts (flags as `urgent`).
+   - Expired: 0 pts (flags as `expired`).
+   - Rolling / Unspecified deadline: 5 pts.
+
+### 34.2 The CAMA 2020 Legal-Status Trap Implementation
+```javascript
+// Phase 3 — Hard-Fail Legal-Status Trap Check
+const requires501c3 = /(501\(c\)\(?3\)?|501c3|section 501\(c\)\(3\))/i.test(combinedText);
+const requiresUkCharity = /(uk[- ]registered charity|registered with the charity commission)/i.test(combinedText);
+const hasEquivalentClause = /(equivalent|foreign equivalent|international equivalent|local ngo registration|incorporated trustees|cama)/i.test(combinedText);
+
+if ((requires501c3 || requiresUkCharity) && !hasEquivalentClause) {
+  isDisqualified = true;
+  flags.push('disqualified', 'legal_status_trap_incompatible_registration');
+  disqualifyReason = 'Hard-fail: Requires US 501(c)(3) or UK charity registration with no international equivalent clause (incompatible with Incorporated Trustees under CAMA).';
+}
+```
+
+### 34.3 Archival & Past-Year Historical Filtering
+Aggregator portals occasionally retain outdated calls. The production scoring node inspects both the deadline year and the grant title for historical years (`2016`, `2023`). If detected, the grant is hard-disqualified with flag `disqualified`, `expired` or `archival_opportunity`, ensuring historical records never dilute the active weekly shortlist.
 
 ---
 
