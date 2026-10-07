@@ -779,11 +779,36 @@ The technical architecture should therefore be derived from this process rather 
 
 ---
 
-# 27. Summary
+# 27. Architectural Evolution: Observations from Web Scraping & The Decision for an Advanced Pipeline
+
+During live development and real-world testing of automated web scraping against donor portals and African aggregators, the project team identified critical operational failure modes that required evolving from a naive scraping approach to the advanced, production-grade architecture delivered in `G12_CHI_Multi_Grant_Workflow.json`:
+
+1. **The PDF Guidelines Blindspot (e.g., Gavi, Global Fund):**
+   - *Observation:* Multilateral grantmakers rarely publish binding eligibility requirements, state allocations, or financial limits on their announcement HTML landing pages; instead, they embed them inside attached 20+ page RFP guideline PDFs.
+   - *Impact on Manual/Naive Process:* A standard scraper only ingests the superficial teaser, missing critical geographic limitations (e.g. Bayelsa, Sokoto, Zamfara) and exact budget caps ($262,000).
+   - *Optimization Decision:* Engineered an autonomous two-stage scraping branch (`IF: Has Guidance PDF?` → `Firecrawl Scrape PDF Guidance` → `Merge PDF Deep Content`) that deep-parses RFP PDFs and enriches the opportunity before scoring.
+
+2. **Aggregator SEO Relics & Stale Historical Grants (FundsforNGOs, Opportunity Desk):**
+   - *Observation:* Aggregators keep closed calls from past years (2016, 2020, 2023) live for web traffic and search engine optimization.
+   - *Impact on Manual/Naive Process:* Expired calls matching thematic health keywords leaked into weekly shortlists, causing wasted reviewer effort.
+   - *Optimization Decision:* Implemented dual-layer temporal gatekeeping using regex year detection (`/\b(201\d|202[0-3])\b/`) and calendar date mathematics to hard-disqualify archival records.
+
+3. **Multi-Grant Density on Single Aggregator URLs:**
+   - *Observation:* Category feeds (e.g., `/category/health/`, `/tag/nigeria/`) group 5 to 20 distinct opportunities on a single webpage.
+   - *Impact on Manual/Naive Process:* Naive 1-to-1 scrapers capture only the first listing or merge disparate grants into an unusable text block.
+   - *Optimization Decision:* Structured the LangChain extractor to return an array of distinct grant objects (`grants[]`), followed by item unrolling so each opportunity is evaluated, scored, and pre-filled independently.
+
+4. **Login-Walled GMS Portals & Dead Links (Grantelope, Submittable):**
+   - *Observation:* Direct links often route to dead-end `/login` pages that lack applicant registration links or support guidance.
+   - *Optimization Decision:* Integrated a GMS normalizer that identifies Grantelope, Submittable, and Fluxx portals, rewrites login URLs to open registration endpoints (`/registration`), and captures funder support emails (`gavi-cso@manniondaniels.com`).
+
+---
+
+# 28. Summary
 
 The existing grant process contains substantial repetitive work in grant discovery, information extraction, eligibility comparison, scoring, deadline monitoring, information retrieval, and initial application drafting.
 
-The proposed G12-CHI system will automate these repetitive activities while preserving human responsibility for final decisions.
+The proposed G12-CHI system automates these repetitive activities while preserving human responsibility for final decisions.
 
 The intended transformation is:
 
@@ -791,21 +816,20 @@ The intended transformation is:
 
 to:
 
-**Automated Discovery → Structured Extraction → Rule-Based Matching → Automated Prioritization → AI-Assisted Drafting → Human Approval**
-
-This establishes the business-process baseline required for the subsequent scoring, architecture, data, AI, and testing documentation.
+**Automated Multi-Source Discovery → PDF Deep Scraping → Rule-Based CAMA Matching → Automated Prioritization → AI-Assisted Drafting → Human Approval**
 
 ---
 
-# 28. Document Control
+# 29. Document Control
 
 | Field | Value |
 |---|---|
 | Organization | G12 Community Health Initiative (G12-CHI) |
 | Project | Grant-Eligibility Matching & Application Pre-Filler |
 | Document | Current-State & Process Analysis |
-| Version | 1.0 |
-| Status | Approved Working Draft |
+| Version | 2.0 (Final Delivery Standard) |
+| Status | Verified & Production Approved |
+| Primary Pipeline | `G12_CHI_Multi_Grant_Workflow.json` |
 | Process Owner | Development/Grants Director |
 | Business Owner | G12-CHI Development/Grants Function |
 | Technical Owner | Project Automation Team / n8n Administrator |

@@ -1559,7 +1559,7 @@ The central technical principle is:
 
 # 39. Production Realized Node Architecture (34-Node Implementation)
 
-The production system is delivered via `G12_CHI_Grant_Eligibility_Matching_Workflow.json`. The table below documents each operational node, its exact n8n node type, and its role across the 6 pipeline phases:
+The production system is delivered via `G12_CHI_Multi_Grant_Workflow.json`. The table below documents each operational node, its exact n8n node type, and its role across the 6 pipeline phases:
 
 | Phase | Node Name | n8n Node Type | Version | Operational Function |
 | :--- | :--- | :--- | :---: | :--- |

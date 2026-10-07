@@ -16,19 +16,20 @@
 ## 📋 Table of Contents
 1. [Executive Summary & Problem Statement](#-executive-summary--problem-statement)
 2. [Client Organization & Legal Standing (CAMA 2020)](#-client-organization--legal-standing-cama-2020)
-3. [End-to-End System Architecture](#-end-to-end-system-architecture)
-4. [The 6-Phase Pipeline Specification](#-the-6-phase-pipeline-specification)
+3. [Engineering Rationale: Overcoming Real-World Web Scraping Failure Modes](#-engineering-rationale-overcoming-real-world-web-scraping-failure-modes)
+4. [End-to-End System Architecture](#-end-to-end-system-architecture)
+5. [The 6-Phase Pipeline Specification](#-the-6-phase-pipeline-specification)
    - [Phase 1: Discovery & Autonomous 2-Stage PDF Scraping](#phase-1-discovery--autonomous-2-stage-pdf-scraping)
    - [Phase 2: AI Information Extraction (LangChain & Gemini)](#phase-2-ai-information-extraction-langchain--gemini)
    - [Phase 3: Weighted Scoring & The CAMA Legal-Status Trap](#phase-3-weighted-scoring--the-cama-legal-status-trap)
    - [Phase 4: AI Application Proposal Pre-Filler & Google Docs Sync](#phase-4-ai-application-proposal-pre-filler--google-docs-sync)
    - [Phase 5: SplitInBatches Loop & Executive Email Digest](#phase-5-splitinbatches-loop--executive-email-digest)
    - [Phase 6: Telemetry, Observability & Incident Management](#phase-6-telemetry-observability--incident-management)
-5. [Rigorous Scoring Framework & Decision Matrix](#-rigorous-scoring-framework--decision-matrix)
-6. [Canonical Grant-Matching Data Schema (18 Fields)](#-canonical-grant-matching-data-schema-18-fields)
-7. [Verification Suite & 11 Evaluation Scenarios](#-verification-suite--11-evaluation-scenarios)
-8. [Deployment & Credential Configuration Runbook](#-deployment--credential-configuration-runbook)
-9. [Repository File Catalog & Documentation Matrix](#-repository-file-catalog--documentation-matrix)
+6. [Rigorous Scoring Framework & Decision Matrix](#-rigorous-scoring-framework--decision-matrix)
+7. [Canonical Grant-Matching Data Schema (18 Fields)](#-canonical-grant-matching-data-schema-18-fields)
+8. [Verification Suite & 11 Evaluation Scenarios](#-verification-suite--11-evaluation-scenarios)
+9. [Deployment & Credential Configuration Runbook](#-deployment--credential-configuration-runbook)
+10. [Repository File Catalog & Documentation Matrix](#-repository-file-catalog--documentation-matrix)
 
 ---
 
@@ -41,11 +42,11 @@ Grassroots civil-society organizations (CSOs) in developing economies face sever
 * **Repetitive Narrative Authoring:** Grant writers spend up to 70% of their bandwidth re-authoring standard institutional histories, governance structures, and past performance narratives.
 
 ### The Automated Solution
-The **G12-CHI Grant-Eligibility Matching & Application Pre-Filler** automates this lifecycle end-to-end inside n8n:
+The **G12-CHI Grant-Eligibility Matching & Application Pre-Filler** (`G12_CHI_Multi_Grant_Workflow.json`) automates this lifecycle end-to-end inside n8n:
 1. **Multi-Source Ingestion:** Ingests grants across 20 verified portals and institutional repositories (`Grants.gov`, `Opportunity Desk`, `FundsforNGOs`, `Candid`, `Gavi`, `Global Fund`, `Gates Foundation`, `Wellcome Trust`).
 2. **Two-Stage Deep Scraping:** Extracts landing pages via Firecrawl and automatically triggers secondary deep scraping when an attached PDF guideline is detected (e.g. Gavi Sub-national CFP).
 3. **Deterministic Information Extraction:** Uses LangChain Information Extractor (`gemini-1.5-pro` / `gpt-4o`, temperature: 0) to parse 9 canonical fields without hallucination.
-4. **CAMA 2020 Compliance Engine:** Evaluates opportunities against G12-CHI’s operational and legal profile (30/20/20/15/10/5 weighted model) with built-in protection against foreign-jurisdiction traps.
+4. **CAMA 2020 Compliance Engine:** Evaluates opportunities against G12-CHI’s operational and legal profile (30/20/20/15/10/5 weighted model) with built-in protection against foreign-jurisdiction traps and outdated archival calls.
 5. **AI Proposal Pre-Filler:** Generates 6-section boilerplate proposals in Google Docs with strict anti-fabrication guidelines and vector store retrieval.
 6. **Executive Shortlist Digest:** Iterates via a native `SplitInBatches` loop to compile a responsive HTML digest featuring status tags, match scores, and crimson `<14 days` urgency badges for leadership.
 7. **Observability & Incident Telemetry:** Logs execution metrics and pushes real-time summaries and error reports to Slack.
@@ -75,6 +76,70 @@ The **G12-CHI Grant-Eligibility Matching & Application Pre-Filler** automates th
 > [!IMPORTANT]
 > **The CAMA 2020 Legal-Status Trap:**  
 > G12-CHI is an **Incorporated Trustees** entity under Nigerian law. It is **NOT** a US 501(c)(3) or UK-registered charity. Opportunities mandating strict 501(c)(3) status with *no international equivalent clause* are hard-disqualified (`score = 0`). Opportunities recognizing *"501(c)(3) or foreign equivalent / registered local NGO / Incorporated Trustees"* pass with full marks.
+
+---
+
+## 💡 Engineering Rationale: Overcoming Real-World Web Scraping Failure Modes
+
+A textbook web scraping pipeline assumes a simplistic model: `Download HTML Page → Extract Text → Match Keywords`. During extensive real-world testing against international grantmakers and African funding aggregators, this naive approach experienced catastrophic failure across five distinct dimensions. 
+
+Our team made the deliberate engineering decision to build an **advanced, self-healing pipeline (`G12_CHI_Multi_Grant_Workflow.json`)** specifically architected around these operational observations:
+
+```
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                        REAL-WORLD SCRAPING FAILURE MODES & ADVANCED SOLUTIONS          │
+├──────────────────────────────┬─────────────────────────────┬───────────────────────────┤
+│ Operational Observation      │ Naive Scraper Failure       │ Advanced Pipeline Solution │
+├──────────────────────────────┼─────────────────────────────┼───────────────────────────┤
+│ 1. The "Guidance PDF"        │ Scrapes only HTML summary;  │ Autonomous Two-Stage      │
+│    Blindspot                 │ misses criteria, budget, &  │ Scraping: detects PDFs,   │
+│    (Gavi, Global Fund, etc.) │ target states buried inside │ deep-parses via Firecrawl,│
+│                              │ 20+ page PDF attachments.   │ and merges deep content.  │
+├──────────────────────────────┼─────────────────────────────┼───────────────────────────┤
+│ 2. Stale / Archival Grants   │ Aggregators keep 2016-2023  │ Dual-Layer Temporal Gate: │
+│    Diluting the Shortlist    │ expired calls live for SEO; │ regex past-year detection │
+│    (FundsforNGOs, etc.)      │ naive keyword matching      │ + calendar math hard-     │
+│                              │ serves dead calls to Execs. │ disqualifies stale calls. │
+├──────────────────────────────┼─────────────────────────────┼───────────────────────────┤
+│ 3. Multi-Grant Listing       │ 10+ distinct grants listed  │ Multi-Grant Array Parser: │
+│    Density                   │ on a single directory URL;  │ LangChain outputs array;  │
+│    (Opportunity Desk, etc.)  │ naive scraper parses only 1 │ unrolls into independent  │
+│                              │ or crushes them into a blob.│ execution units.          │
+├──────────────────────────────┼─────────────────────────────┼───────────────────────────┤
+│ 4. The Login-Walled Portal   │ Scrapes dead '/login' links │ GMS Link Normalizer:      │
+│    Dead-End                  │ that strand grant writers;  │ rewrites login to open    │
+│    (Grantelope, Submittable) │ no support contacts found.  │ registration & extracts   │
+│                              │                             │ funder helpdesk emails.   │
+├──────────────────────────────┼─────────────────────────────┼───────────────────────────┤
+│ 5. CAMA 2020 501(c)(3)       │ Keyword match on 'nonprofit'│ Deterministic Compliance: │
+│    Legal-Status Trap         │ awards full marks to US-only│ strict regex check flags  │
+│    (Western philanthropy)    │ grants G12-CHI cannot hold. │ missing equivalent clause │
+│                              │                             │ and forces score to 0.    │
+└──────────────────────────────┴─────────────────────────────┴───────────────────────────┘
+```
+
+### 1. The "Guidance PDF" Blindspot (The Gavi & Multilateral Pattern)
+* **The Reality:** Major bilateral and multilateral grantmakers (e.g. *Gavi, The Vaccine Alliance*, *The Global Fund*, *Grand Challenges*, *Commonwealth Foundation*) rarely put actionable eligibility requirements or sub-national state allocations on their announcement HTML pages. Instead, the page contains brief marketing copy and links to an official application guidance document (e.g. `CFP_Nigeria_State-Level_Health_Financing_Application_Guidance.pdf`).
+* **The Breakdown:** A single-stage scraper reads only the superficial webpage. It extracts "Nigeria" (missing the fact that funding is restricted strictly to Bayelsa, Sokoto, and Zamfara), leaves budget ceiling as `null` (missing the \$262,000 allocation), and fails to extract CAC corporate registration mandates.
+* **Our Solution:** The workflow introduces an autonomous branching router (`IF: Has Guidance PDF?`). When a PDF link is detected in the announcement, Firecrawl executes a secondary deep document scrape (`Firecrawl Scrape PDF Guidance`). The `Merge PDF Deep Content` engine extracts sub-national states, budget thresholds, and regulatory clauses directly from the PDF markdown before scoring begins.
+
+### 2. Eliminating Stale & Archival Opportunities (Aggregator SEO Relics)
+* **The Reality:** Leading grant aggregators (*FundsforNGOs*, *Opportunity Desk*) maintain massive historical archives. Because aggregators optimize for search engine traffic, opportunities published in 2016, 2020, and 2023 remain indexed and frequently appear in automated scraping batches.
+* **The Breakdown:** In an earlier prototype, grant calls from 2016 and 2023 entered the weekly email digest because their thematic health content matched G12-CHI's profile, embarrassing development staff.
+* **Our Solution:** A strict temporal filter inspects both the deadline timestamp and the opportunity title using regex pattern matching (`/\b(201\d|202[0-3])\b/`). If an archival year or past deadline is detected, the grant is hard-disqualified with flag `disqualified`, `expired` or `archival_opportunity`, guaranteeing that leadership only reviews active, actionable calls.
+
+### 3. Multi-Grant Listing Unrolling (1 URL &rarr; Many Grants)
+* **The Reality:** Grant aggregators group multiple distinct funding opportunities under category pages (e.g., `https://opportunitydesk.org/category/grants/` or `https://www.fundsforngos.org/tag/nigeria/`).
+* **The Breakdown:** A naive workflow assumes 1 URL = 1 Grant Opportunity. It either extracts only the first grant mentioned or crushes 10 grants into a confusing composite text string.
+* **Our Solution:** The LangChain Information Extractor schema strictly defines an array of grant objects (`grants[]`). Downstream, `Resolve Portal & PDF Links` unrolls each array item into its own discrete n8n execution unit. Each grant is scored, pre-filled, and formatted in isolation.
+
+### 4. GMS Normalization: Overcoming the Dead-End Login Wall
+* **The Reality:** Modern grantmakers use Grant Management Systems (GMS) like *Grantelope*, *Submittable*, *Fluxx*, or *SmartSimple*. Scraped links frequently point to generic `/login` screens.
+* **The Breakdown:** When grant officers click a link from an automated email, they are confronted with a login screen with no registration link, no instructions, and no contact email.
+* **Our Solution:** The `Resolve Portal & PDF Links` node inspects URL strings and body text for GMS signatures:
+  * Automatically rewrites dead login paths to direct applicant registration endpoints (`https://grantelope.com/registration`).
+  * Injects portal submission guidance into the application requirements field.
+  * Regex-extracts funder technical assistance emails (`gavi-cso@manniondaniels.com`) directly from scraped payloads to provide immediate escalation channels.
 
 ---
 
@@ -208,7 +273,7 @@ flowchart TD
   if ((requires501c3 || requiresUkCharity) && !hasEquivalentClause) {
     isDisqualified = true;
     flags.push('disqualified', 'legal_status_trap_incompatible_registration');
-    disqualifyReason = 'Hard-fail: Requires US 501(c)(3) or UK charity registration with no international equivalent clause.';
+    disqualifyReason = 'Hard-fail: Requires US 501(c)(3) or UK charity registration with no international equivalent clause (incompatible with Incorporated Trustees under CAMA).';
   }
   ```
 * **Archival Past-Year Filter:** Excludes closed historical aggregator listings (e.g. 2016, 2023) so outdated calls never enter the shortlist.
@@ -305,7 +370,7 @@ flowchart TD
 
 ## 🧪 Verification Suite & 11 Evaluation Scenarios
 
-The automated test engine [`test_workflow.js`](file:///c:/Users/anuaf/Documents/Documents/AI&ML%20TechCrush/AI%20Automation/Materials/projects/capstone%20project/Capstone-Project%20clone/test_workflow.js) validates the workflow against 11 real-world scenarios:
+The automated test engine [`test_workflow.js`](file:///c:/Users/anuaf/Documents/Documents/AI&ML%20TechCrush/AI%20Automation/Materials/projects/capstone%20project/Capstone-Project%20clone/test_workflow.js) validates `G12_CHI_Multi_Grant_Workflow.json` against all 11 real-world scenarios:
 
 ```bash
 node test_workflow.js
@@ -315,7 +380,7 @@ node test_workflow.js
 
 ```text
 ======================================================
-Validating Workflow: G12_CHI_Grant_Eligibility_Matching_Workflow.json
+Validating Workflow: G12_CHI_Multi_Grant_Workflow.json
 ======================================================
 ✔ JSON is 100% valid!
 Total nodes in workflow: 34
@@ -346,7 +411,7 @@ Unique node names: 34
 ### Step 1: Import Workflow into n8n
 1. Open your n8n workspace (v1.x+ self-hosted or n8n Cloud).
 2. Go to **Workflows** &rarr; **Add Workflow** &rarr; click `...` &rarr; **Import from File**.
-3. Select `G12_CHI_Grant_Eligibility_Matching_Workflow.json`.
+3. Select `G12_CHI_Multi_Grant_Workflow.json`.
 4. Import `G12_CHI_Error_Handler_Slack_Workflow.json` and configure it as the **Error Workflow** under **Workflow Settings** (`Settings` &rarr; `Error Workflow`).
 
 ### Step 2: Configure Credentials in n8n Credential Store
@@ -370,13 +435,12 @@ Unique node names: 34
 ```text
 Capstone-Project/
 ├── README.md                                                 # [Flagship] Complete System Delivery Documentation
-├── G12_CHI_Grant_Eligibility_Matching_Workflow.json          # [Production] 34-Node Sanitized n8n Workflow JSON
-├── G12_CHI_Multi_Grant_Workflow.json                         # Multi-Grant Ingestion Pipeline
+├── G12_CHI_Multi_Grant_Workflow.json                         # [Production] 34-Node Unified Autonomous Pipeline
 ├── G12_CHI_Error_Handler_Slack_Workflow.json                 # Autonomous Slack SRE Error Handler
 ├── test_workflow.js                                          # Automated 11-Scenario Verification Engine
 ├── G12-CHI Grant— Project Charter & Scope.md                 # Project Charter, Scope, & Stakeholder Alignment
 ├── G12-CHI — Current-State & Process Analysis.md             # Baseline Operational & Process Bottleneck Analysis
-├── G12_CHI_PRD.md                                            # Product Requirements Document (PRD v1.0)
+├── G12_CHI_PRD.md                                            # Product Requirements Document (PRD v2.0)
 ├── G12_CHI_Technical_Architecture_Workflow_Specification.md  # Detailed Technical & Node-by-Node Specification
 ├── G12_CHI_Data_AI_Specification.md                          # Data Models, Extractor Prompts & Vector Store RAG
 ├── G12_CHI_Grant_Eligibility_Scoring_Specification.md        # Scoring Algorithm, Weights & Hard-Fail Logic

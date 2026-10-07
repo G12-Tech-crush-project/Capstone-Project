@@ -3,8 +3,7 @@ const path = require('path');
 const vm = require('vm');
 
 const targetWorkflows = [
-  'G12_CHI_Multi_Grant_Workflow.json',
-  'G12_CHI_Grant_Eligibility_Matching_Workflow.json'
+  'G12_CHI_Multi_Grant_Workflow.json'
 ];
 
 targetWorkflows.forEach(wfFile => {
