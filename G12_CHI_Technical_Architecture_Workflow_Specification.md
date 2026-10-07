@@ -607,57 +607,59 @@ A high numerical score must never override an explicit hard eligibility failure.
 
 The n8n Code Node calculates a reproducible 0–100 fit score.
 
-## 12.2 Approved scoring criteria
+## 12.2 Approved scoring criteria (6-Component Authoritative Architecture)
 
-| Criterion | Maximum Points |
-|---|---:|
-| Mission / Sector Fit | 25 |
-| Geographic Fit | 20 |
-| Organization-Type Eligibility | 15 |
-| Beneficiary Fit | 10 |
-| Program / Intervention Fit | 15 |
-| Funding Fit | 10 |
-| Relevant Experience Fit | 5 |
-| **Total** | **100** |
+| Component | Weight | Maximum Points |
+|---|:---:|---:|
+| 1. Mission / Program Alignment | 30% | 30 |
+| 2. Geographic Eligibility | 20% | 20 |
+| 3. Organization Eligibility (CAMA 2020) | 20% | 20 |
+| 4. Grant-Size Compatibility | 15% | 15 |
+| 5. Relevant Experience | 10% | 10 |
+| 6. Deadline Feasibility | 5% | 5 |
+| **Total** | **100%** | **100** |
 
-## 12.3 Score categories
+## 12.3 Score categories & Decision Tiers
 
-| Score | Classification |
-|---:|---|
-| 80–100 | Qualified |
-| 65–79 | Potential Match – Human Review |
-| 50–64 | Low Fit |
-| 0–49 | Not Qualified |
+| Score Range | Classification | Workflow Decision & Action |
+|:---:|---|---|
+| 80–100 | Strong Match | Shortlisted for Executive Digest; generates AI proposal pre-fill in Google Docs |
+| 60–79 | Review Required | Shortlisted for Executive Digest; routed to Development Director for human review |
+| < 60 | Low Match | Filtered out at n8n Filter Node (`score >= 60`); logged to telemetry |
+| Hard Fail | Disqualified | Score forced to 0; tagged with disqualification reason; excluded immediately |
 
 Hard eligibility failures override these score classifications.
 
 ## 12.4 Code Node requirements
 
-The scoring Code Node must:
+The scoring Code Node (`Score Against Org Profile`) must:
 
-- use the approved point allocations;
-- produce the same result for the same inputs;
-- expose a score breakdown;
-- record missing/unknown information;
-- not use an LLM to calculate the final score.
+- use the approved 6-component point allocations (30/20/20/15/10/5);
+- produce the same result deterministically for identical inputs;
+- expose a canonical `score_breakdown` object;
+- record telemetry flags for missing/unknown information;
+- execute purely deterministic JavaScript (no non-deterministic LLM calculations).
 
 ## 12.5 Example output
 
 ```json
 {
-  "total_score": 86,
-  "classification": "qualified",
+  "score": 95,
+  "fit_rating": "Strong Match",
+  "eligibility_status": "Eligible",
+  "priority": "High",
+  "flags": [],
   "score_breakdown": {
-    "mission_sector_fit": 23,
-    "geographic_fit": 20,
-    "organization_type": 15,
-    "beneficiary_fit": 9,
-    "program_fit": 12,
-    "funding_fit": 5,
-    "experience_fit": 2
+    "mission": 30,
+    "geography": 20,
+    "organization": 18,
+    "grant_size": 15,
+    "experience": 10,
+    "deadline": 2
   },
+  "reason": "Strong Match (95/100): Excellent programmatic alignment with G12-CHI health priorities, eligible Nigerian geography, and compatible budget.",
   "hard_eligibility": "pass",
-  "review_required": false
+  "urgency_flag": true
 }
 ```
 

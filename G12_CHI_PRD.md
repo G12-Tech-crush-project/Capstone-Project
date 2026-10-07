@@ -305,18 +305,17 @@ A hard disqualifier shall override a high numerical fit score.
 
 The system shall calculate a 0–100 Grant Fit Score using deterministic rules.
 
-### Scoring Model
+### Scoring Model (6-Component Authoritative Architecture)
 
-| Criterion | Weight |
-|---|---:|
-| Mission / Sector Fit | 25 |
-| Geographic Fit | 20 |
-| Organization-Type Eligibility | 15 |
-| Beneficiary Fit | 10 |
-| Program / Intervention Fit | 15 |
-| Funding Fit | 10 |
-| Relevant Experience Fit | 5 |
-| **Total** | **100** |
+| Criterion | Weight | Max Pts |
+|---|:---:|---:|
+| 1. Mission / Program Alignment | 30% | 30 |
+| 2. Geographic Eligibility | 20% | 20 |
+| 3. Organization Eligibility (CAMA 2020) | 20% | 20 |
+| 4. Grant-Size Compatibility | 15% | 15 |
+| 5. Relevant Experience | 10% | 10 |
+| 6. Deadline Feasibility | 5% | 5 |
+| **Total** | **100%** | **100** |
 
 The detailed scoring rules will be maintained in the Grant Eligibility & Scoring Specification.
 
@@ -328,11 +327,11 @@ The detailed scoring rules will be maintained in the Grant Eligibility & Scoring
 The system shall classify opportunities using these thresholds:
 
 | Score | Classification | Action |
-|---:|---|---|
-| 80–100 | Qualified | Eligible for AI drafting stage, subject to human review |
-| 65–79 | Potential Match — Human Review | Requires human eligibility review before drafting |
-| 50–64 | Low Fit | Exclude from automatic drafting |
-| 0–49 | Not Qualified | Exclude from active shortlist |
+|:---:|---|---|
+| 80–100 | Strong Match | Shortlisted for Executive Digest; eligible for AI proposal drafting stage |
+| 60–79 | Review Required | Shortlisted for Executive Digest; requires human eligibility review before drafting |
+| < 60 | Low Match | Filtered out at n8n Filter Node (`score >= 60`); excluded from active shortlist |
+| Hard Fail | Disqualified | Score forced to 0; tagged with disqualification reason; excluded immediately |
 
 A hard eligibility failure overrides the numerical classification.
 
@@ -438,77 +437,68 @@ The system shall deliver the weekly shortlist to the designated organizational r
 
 ---
 
-# 10. Grant Fit Scoring Rules
+# 10. Grant Fit Scoring Rules (6-Component Architecture)
 
-The system shall use a deterministic scoring model.
+The system shall use a deterministic scoring model matching G12-CHI's authoritative specification.
 
-## 10.1 Mission / Sector Fit — 25 Points
+## 10.1 Mission / Program Alignment — 30 Points
 
-| Match | Points |
-|---|---:|
-| Direct alignment with core G12-CHI health/program areas | 25 |
-| Strongly related health/community-development area | 18 |
-| Indirectly related area | 10 |
-| Weak relationship | 5 |
-| No identifiable relationship | 0 |
+| Match Level | Points | Criteria & Keyword Matches |
+|---|:---:|---|
+| Direct Core Health Priority Match | 30 | Matches $\ge 2$ core keywords OR high-priority health domains (HIV, maternal health, youth health, immunisation, vaccine equity, primary care). |
+| Single Core Health Priority Match | 24 | Matches exactly 1 core health domain with direct programmatic relevance to G12-CHI. |
+| Broader Community Health / WASH | 15 | Covers related public health, sanitation, hygiene, or community health worker capacity-building. |
+| Youth Development / General Education | 8 | Focuses on general youth empowerment or education without primary healthcare activities. |
+| Unrelated Sector | 0 | Agriculture, pure commerce, heavy infrastructure, or cultural arts without health components. |
 
-## 10.2 Geographic Fit — 20 Points
+## 10.2 Geographic Eligibility — 20 Points
 
-| Match | Points |
-|---|---:|
-| Explicitly accepts G12-CHI target geography | 20 |
-| Accepts applicants nationally within Nigeria | 18 |
-| Broader eligible region includes Nigeria | 12 |
-| Geography unclear | 5 |
-| Explicit geographic exclusion | 0 + hard disqualifier |
+| Match Level | Points | Criteria & Geographic Scope |
+|---|:---:|---|
+| Target Nigerian State / FCT Priority | 20 | Explicitly mentions Nigeria, FCT Abuja, North-Central, or focus states (Bayelsa, Sokoto, Zamfara). |
+| Regional West Africa / Sub-Saharan Africa | 17 | Open regionally to West Africa, ECOWAS, or Sub-Saharan Africa including Nigeria. |
+| Global / LMIC / Commonwealth | 15 | Open to Low- and Middle-Income Countries (LMICs), Commonwealth members, or worldwide CSOs. |
+| Unspecified Geography | 10 | Geographical restrictions not published on public landing page (`missing_geography` flag). |
+| Outside Permitted Territory | 0 | Explicitly restricts funding to regions outside Africa (+ Hard Disqualifier). |
 
-## 10.3 Organization-Type Eligibility — 15 Points
+## 10.3 Organization Eligibility (CAMA 2020) — 20 Points
 
-| Match | Points |
-|---|---:|
-| Explicitly eligible nonprofit/NGO/civil-society organization | 15 |
-| Appears compatible but requires confirmation | 8 |
-| Organization type unclear | 3 |
-| Explicitly excludes G12-CHI organization type | 0 + hard disqualifier |
+| Match Level | Points | Criteria & Registration Verification |
+|---|:---:|---|
+| Explicit Nigerian CSO / Incorporated Trustees | 20 | Explicitly eligible for registered Nigerian CSOs, NGOs, CBOs, or Incorporated Trustees under CAMA 2020. |
+| Non-Profit with International Equivalence | 18 | Mandates non-profit status but explicitly includes an "or international equivalent" or "local NGO registration" clause. |
+| Unspecified Eligibility Criteria | 10 | Funder has not specified legal registration constraints on landing page (`missing_eligibility_criteria` flag). |
+| Generic Non-Profit Text | 8 | Mentions generic "charity" or "community group" without explicit legal qualification requirements. |
+| Incompatible Registration (CAMA Trap) | 0 | Mandates US 501(c)(3) or UK Charity Commission registration with no international equivalent clause (**Hard Disqualification**). |
 
-## 10.4 Beneficiary Fit — 10 Points
+## 10.4 Grant-Size Compatibility — 15 Points
 
-| Match | Points |
-|---|---:|
-| Directly targets one or more major G12-CHI beneficiary groups | 10 |
-| Strongly related beneficiary population | 7 |
-| General community population | 5 |
-| Weak/unclear alignment | 2 |
-| Explicit mismatch | 0 |
+| Match Level | Points | Criteria & Financial Fit |
+|---|:---:|---|
+| Target Range Overlap (\$25k–\$150k) | 15 | Grant funding window directly overlaps G12-CHI's preferred project range of \$25,000–\$150,000. |
+| Accommodates Institutional Ceilings (Up to \$280k) | 12 | Budget ceiling falls between \$150,001 and \$280,000 (accommodates Gavi CSO allocations of \$262,000). |
+| Unspecified Budget | 8 | Grant funding amount is not stated on landing page (`unspecified_budget` flag). |
+| Micro-Grant (< \$15k) | 5 | Maximum ceiling is below \$15,000 (`small_grant_size` flag). |
+| Mega-Grant (> \$1,000,000) | 3 | Institutional call requiring multi-million dollar annual absorption (`large_grant_size` flag). |
 
-## 10.5 Program / Intervention Fit — 15 Points
+## 10.5 Relevant Experience — 10 Points
 
-| Match | Points |
-|---|---:|
-| Directly supports one or more G12-CHI core programs | 15 |
-| Closely related intervention | 10 |
-| General health/community intervention | 6 |
-| Weak relationship | 3 |
-| No relevant alignment | 0 |
+| Match Level | Points | Criteria & Past Performance Evidence |
+|---|:---:|---|
+| Direct Institutional Track Record | 10 | Direct match for community outreach, HIV prevention/support, maternal health, youth health, or immunisation. |
+| Related Community Health Work | 7 | Documented experience in community health education, clinical referral pathways, public health campaigns, or digital health tools. |
+| General Non-Profit Operational Capacity | 4 | General NGO project management, stakeholder engagement, or community mobilization. |
+| Zero Relevant Experience | 0 | Outside health and human services, or Component 1 (Mission) scored 0. |
 
-## 10.6 Funding Fit — 10 Points
+## 10.6 Deadline Feasibility — 5 Points
 
-| Match | Points |
-|---|---:|
-| Directly fits G12-CHI preferred funding/project range | 10 |
-| Reasonably compatible but requires adjustment | 7 |
-| Substantially outside normal range but potentially usable | 4 |
-| Funding information unavailable | 2 |
-| Clearly incompatible funding requirement | 0 |
-
-## 10.7 Relevant Experience Fit — 5 Points
-
-| Match | Points |
-|---|---:|
-| Directly relevant previous experience | 5 |
-| Related experience | 3 |
-| Limited relevant evidence | 1 |
-| No relevant experience identified | 0 |
+| Operational Runway | Points | Telemetry Flag & Operational Action |
+|---|:---:|---|
+| $\ge$ 30 Days Remaining | 5 | Ample preparation window. Normal scheduling. |
+| 14–29 Days Remaining | 4 | Standard preparation runway. |
+| 0–13 Days Remaining | 2 | `urgent` flag attached. High-priority triage in executive email digest and Slack. |
+| Rolling / Unspecified Deadline | 5 | `rolling_or_unparsed_deadline` flag. Assumed open on a rolling basis. |
+| Expired (< 0 Days Remaining) | 0 | `expired` flag attached. Archived or excluded from active queue. |
 
 ---
 

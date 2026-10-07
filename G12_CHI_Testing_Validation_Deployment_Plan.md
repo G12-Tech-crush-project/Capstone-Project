@@ -487,18 +487,17 @@ not automatic qualification.
 
 The scoring model must be tested using known expected outcomes.
 
-Maximum points:
+Maximum points (6-Component Authoritative Architecture):
 
-| Criterion | Maximum |
-|---|---:|
-| Mission / Sector Fit | 25 |
-| Geographic Fit | 20 |
-| Organization-Type Eligibility | 15 |
-| Beneficiary Fit | 10 |
-| Program / Intervention Fit | 15 |
-| Funding Fit | 10 |
-| Relevant Experience Fit | 5 |
-| **Total** | **100** |
+| Component | Weight | Maximum |
+|---|:---:|---:|
+| 1. Mission / Program Alignment | 30% | 30 |
+| 2. Geographic Eligibility | 20% | 20 |
+| 3. Organization Eligibility (CAMA 2020) | 20% | 20 |
+| 4. Grant-Size Compatibility | 15% | 15 |
+| 5. Relevant Experience | 10% | 10 |
+| 6. Deadline Feasibility | 5% | 5 |
+| **Total** | **100%** | **100** |
 
 ## Required scoring tests
 
@@ -522,56 +521,48 @@ Expected:
 Score = 0
 ```
 
-### S03 – Boundary 80
+### S03 – Boundary 80 (Strong Match Floor)
 
 Construct a case that produces exactly 80.
 
 Expected:
 
 ```text
-Qualified
+Score = 80
+Classification = Strong Match (Priority: High, Shortlisted & Pre-Filled)
 ```
 
-### S04 – Boundary 79
+### S04 – Boundary 79 (Review Required Ceiling)
 
 Construct a case that produces exactly 79.
 
 Expected:
 
 ```text
-Potential Match – Human Review
+Score = 79
+Classification = Review Required (Priority: Medium, Shortlisted for Director Review)
 ```
 
-### S05 – Boundary 65
+### S05 – Boundary 60 (Review Required Floor)
+
+Construct a case that produces exactly 60.
 
 Expected:
 
 ```text
-Potential Match – Human Review
+Score = 60
+Classification = Review Required (Priority: Medium, Passes Filter Score >= 60)
 ```
 
-### S06 – Boundary 64
+### S06 – Boundary 59 (Low Match Ceiling)
+
+Construct a case that produces exactly 59.
 
 Expected:
 
 ```text
-Low Fit
-```
-
-### S07 – Boundary 50
-
-Expected:
-
-```text
-Low Fit
-```
-
-### S08 – Boundary 49
-
-Expected:
-
-```text
-Not Qualified
+Score = 59
+Classification = Low Match (Filtered out at Filter Node; Excluded from Shortlist)
 ```
 
 ---

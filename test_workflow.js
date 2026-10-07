@@ -3,7 +3,8 @@ const path = require('path');
 const vm = require('vm');
 
 const targetWorkflows = [
-  'G12_CHI_Multi_Grant_Workflow.json'
+  'G12_CHI_Multi_Grant_Workflow.json',
+  'G12_CHI_Error_Handler_Slack_Workflow.json'
 ];
 
 targetWorkflows.forEach(wfFile => {
@@ -277,6 +278,88 @@ targetWorkflows.forEach(wfFile => {
     });
     console.log(`✔ [PASS] ${passed}/${testScenarios.length} Scoring test scenarios passed successfully!`);
     if (passed !== testScenarios.length) {
+      process.exit(1);
+    }
+  }
+
+  // Validate Error Diagnostics logic (if Error Handler workflow)
+  const diagNode = wf.nodes.find(n => n.name === 'Format Error Diagnostics');
+  if (diagNode) {
+    const jsCode = diagNode.parameters.jsCode;
+    function runDiagnostics(inputItem) {
+      const sandbox = {
+        $input: {
+          first: () => ({ json: inputItem }),
+          all: () => [{ json: inputItem }]
+        },
+        console: console
+      };
+      vm.createContext(sandbox);
+      const wrappedCode = `(function() {\n${jsCode}\n})()`;
+      return vm.runInContext(wrappedCode, sandbox);
+    }
+
+    const errorScenarios = [
+      {
+        name: 'E1. Google Gemini API 400 Invalid API Key Error',
+        input: {
+          execution: {
+            id: '500',
+            url: 'http://localhost:5678/workflow/zkdnKLFAWNY1fmGm/executions/500',
+            error: {
+              level: 'warning',
+              description: '[GoogleGenerativeAI Error]: [400] API key not valid. Please pass a valid API key.'
+            },
+            lastNodeExecuted: 'Extract Grant Fields'
+          },
+          workflow: { id: 'zkdnKLFAWNY1fmGm', name: 'G12-CHI Multi-Grant Discovery & Pre-Filling Pipeline' }
+        },
+        assert: (res) => res[0].json.category === 'AI_INFERENCE_FAILURE' && res[0].json.severity_color === '#E01E5A' && res[0].json.slack_text.includes('Extract Grant Fields')
+      },
+      {
+        name: 'E2. Web Scraping 403 Forbidden Cloudflare Block',
+        input: {
+          execution: {
+            id: '501',
+            url: 'http://localhost:5678/workflow/zkdnKLFAWNY1fmGm/executions/501',
+            error: {
+              message: '403 Forbidden: Cloudflare anti-bot challenge blocked scraper'
+            },
+            lastNodeExecuted: 'HTTP Request - Opportunity Desk'
+          },
+          workflow: { id: 'zkdnKLFAWNY1fmGm', name: 'G12-CHI Multi-Grant Discovery & Pre-Filling Pipeline' }
+        },
+        assert: (res) => res[0].json.category === 'WEB_SCRAPING_NETWORK_ERROR' && res[0].json.severity_color === '#ECB22E'
+      },
+      {
+        name: 'E3. Google Workspace OAuth Token Expired (401)',
+        input: {
+          execution: {
+            id: '502',
+            url: 'http://localhost:5678/workflow/zkdnKLFAWNY1fmGm/executions/502',
+            error: {
+              description: 'Google Drive API: 401 Unauthorized invalid_grant token expired'
+            },
+            lastNodeExecuted: 'Create Weekly Pre-Fill Doc'
+          },
+          workflow: { id: 'zkdnKLFAWNY1fmGm', name: 'G12-CHI Multi-Grant Discovery & Pre-Filling Pipeline' }
+        },
+        assert: (res) => res[0].json.category === 'GOOGLE_WORKSPACE_AUTH_ERROR' && res[0].json.remediation.includes('Google')
+      }
+    ];
+
+    let errPassed = 0;
+    errorScenarios.forEach((sc, idx) => {
+      const res = runDiagnostics(sc.input);
+      if (sc.assert(res)) {
+        errPassed++;
+        console.log(`✔ [PASS] Error Diagnostic Scenario ${idx + 1}: ${sc.name}`);
+      } else {
+        console.error(`✘ [FAIL] Error Diagnostic Scenario ${idx + 1}: ${sc.name}`);
+      }
+    });
+    console.log(`✔ [PASS] ${errPassed}/${errorScenarios.length} Error diagnostic test scenarios passed successfully!`);
+    if (errPassed !== errorScenarios.length) {
       process.exit(1);
     }
   }
