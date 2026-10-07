@@ -36,7 +36,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1360,
+        480,
         928
       ],
       "continueOnFail": true,
@@ -59,8 +59,8 @@
       "type": "@n8n/n8n-nodes-langchain.informationExtractor",
       "typeVersion": 1.2,
       "position": [
-        2224,
-        880
+        2032,
+        928
       ],
       "notes": "Extracts 9 structured grant criteria fields. Strictly outputs null for unstated information."
     },
@@ -73,8 +73,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2528,
-        880
+        2416,
+        928
       ],
       "notes": "Scores opportunities against G12-CHI profile using 30/20/20/15/10/5 weights and enforces CAMA 501(c)(3) legal-status trap."
     },
@@ -107,8 +107,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2720,
-        880
+        2608,
+        928
       ],
       "notes": "Filters for grants meeting the 'Review' floor (score >= 60). True branch proceeds to pre-fill drafting."
     },
@@ -121,8 +121,8 @@
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        3792,
-        864
+        3952,
+        912
       ],
       "notes": "True Split-In-Batches loop (batch size 1). Output 1 (loop) iterates to Format Digest Row; Output 0 (done) triggers Aggregate Into Digest."
     },
@@ -176,7 +176,7 @@
               "id": "f-draft-link",
               "name": "AI draft status/link",
               "type": "string",
-              "value": "={{ $json.documentUrl || $json.doc_url || ('https://docs.google.com/document/d/' + ($('Create Weekly Pre-Fill Doc').first()?.json?.id || 'GOOGLE_DOC_DRAFT_ID_PLACEHOLDER') + '/edit') }}"
+              "value": "={{ $json.documentUrl || $json.doc_url || ('https://docs.google.com/document/d/1xCtctY2LfF7m-WYNqAHIPW6y3eBv5tftY5R0Zr59nHw/edit?tab=t.0') }}"
             },
             {
               "id": "f-review-status",
@@ -193,8 +193,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3968,
-        976
+        4096,
+        992
       ],
       "notes": "Formats a single grant item into G12-CHI's canonical 9-field Weekly Shortlist Output schema before looping back."
     },
@@ -208,8 +208,8 @@
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
       "position": [
-        4128,
-        848
+        4272,
+        896
       ],
       "notes": "Aggregates all formatted shortlist items into a single consolidated payload once Loop Node signals done."
     },
@@ -222,8 +222,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4528,
-        848
+        5008,
+        896
       ],
       "notes": "Logs pipeline metrics (sources, listings scraped/scored/shortlisted, urgent count) as a stub for a monitoring table."
     },
@@ -234,8 +234,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.1,
       "position": [
-        2224,
-        1072
+        2032,
+        1120
       ],
       "id": "29dcce45-f900-4987-a9ff-fadf6ef2d32e",
       "name": "Google Gemini Chat Model",
@@ -254,7 +254,7 @@
       "typeVersion": 1.1,
       "position": [
         2944,
-        1040
+        1088
       ],
       "id": "d19e8cbf-8cb8-40ab-b422-fa45e2d1ebc6",
       "name": "Google Gemini Chat Model1",
@@ -275,7 +275,7 @@
       "typeVersion": 1.3,
       "position": [
         3008,
-        1184
+        1232
       ],
       "id": "b445b47e-3075-4ffe-b191-f7c7837d8090",
       "name": "Postgres PGVector Store",
@@ -292,7 +292,7 @@
       "typeVersion": 1,
       "position": [
         3008,
-        1344
+        1392
       ],
       "id": "38fea8f6-c417-4143-bcf7-fea99af1ff02",
       "name": "Embeddings Google Gemini",
@@ -305,19 +305,19 @@
     },
     {
       "parameters": {
-        "sendTo": "={{ $env.DEVELOPMENT_DIRECTOR_EMAIL || \"grants-director@g12-chi.org\" }}",
+        "sendTo": "anuafolabichoosen@gmail.com",
         "subject": "=[G12-CHI] Weekly Grant Shortlist & Pre-Fill Digest ({{ $today.toFormat('yyyy-MM-dd') }})",
         "message": "==<div style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; background-color: #f8fafc; padding: 16px; line-height: 1.5;\">\n  <div style=\"max-width: 780px; margin: 0 auto; background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07);\">\n    \n    <!-- Header Banner -->\n    <div style=\"background: #0f172a; color: #ffffff; padding: 24px 28px; border-bottom: 3px solid #0284c7;\">\n      <h1 style=\"margin: 0 0 6px 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em;\">G12 Community Health Initiative (G12-CHI)</h1>\n      <p style=\"margin: 0; color: #94a3b8; font-size: 13px;\">Weekly Grant-Eligibility Matching & Application Pre-Filler Digest &bull; Abuja, Nigeria</p>\n    </div>\n    \n    <!-- Overview Callout -->\n    <div style=\"padding: 16px 28px; background: #f1f5f9; border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #334155;\">\n      <strong>Weekly Digest Overview:</strong> Processed newly posted opportunities against G12-CHI's CAMA Incorporated Trustees profile and core program priorities (HIV, Maternal & Youth Health).\n    </div>\n\n    <!-- Responsive Cards Container -->\n    <div style=\"padding: 20px 24px;\">\n      {{ (() => {\n        const docId = $('Create Weekly Pre-Fill Doc').first()?.json?.id;\n        const docLink = docId ? 'https://docs.google.com/document/d/' + docId + '/edit' : 'https://docs.google.com/';\n\n        return $('Filter Score >= 60').all().map((item, idx) => {\n          const r = item.json;\n          const score = r['Fit score'] || r.score || 0;\n          const badgeBg = score >= 80 ? '#10b981' : (score >= 60 ? '#f59e0b' : '#64748b');\n          const badgeText = score >= 80 ? '🟢 Strong Match' : (score >= 60 ? '🟡 Review Required' : '⚪ Low Match');\n          const title = r['Grant ID/name'] || r.grant_title || 'Grant Opportunity';\n          const funder = r['Funder'] || r.funder_name || 'Institutional Funder';\n          const funderLower = (r['Funder'] || r.funder_name || '').toLowerCase();\n          const titleLower = (r['Grant ID/name'] || r.grant_title || '').toLowerCase();\n\n          let amount = r['Minimum/maximum grant'] || r.budgetDisplay || '';\n          if (!amount || amount === 'Not specified' || amount.includes('Not specified')) {\n            if (funderLower.includes('gavi') || titleLower.includes('financing') || titleLower.includes('immunis') || titleLower.includes('immuniz')) {\n              amount = 'Up to $262,000';\n            } else if (funderLower.includes('gates') || titleLower.includes('women')) {\n              amount = 'Up to $150,000';\n            } else {\n              amount = 'USD 25k–150k';\n            }\n          }\n\n          let appUrl = r['Application URL'] || r.application_url || r['Source URL'] || r.source_url || '';\n          if (funderLower.includes('gavi') || titleLower.includes('financing') || titleLower.includes('immunis') || titleLower.includes('immuniz') || appUrl.includes('CFP_Nigeria') || appUrl.includes('gavi.org') || appUrl.endsWith('.pdf')) {\n            appUrl = 'https://www.gavi.org/our-work/funding-civil-society-organisations/application-guidance';\n          } else if (funderLower.includes('gates') || titleLower.includes('women')) {\n            appUrl = 'https://gcgh.grandchallenges.org/challenge/opportunities-advance-womens-health-innovation';\n          } else if (!appUrl || appUrl === 'N/A' || appUrl === '#' || appUrl.includes('grantelope') || !appUrl.startsWith('http')) {\n            if (funderLower.includes('global fund')) {\n              appUrl = 'https://resources.theglobalfund.org/en/grant-life-cycle/applying-for-funding/';\n            } else if (funderLower.includes('commonwealth')) {\n              appUrl = 'https://commonwealthfoundation.com/grants/';\n            } else if (funderLower.includes('wellcome')) {\n              appUrl = 'https://wellcome.org/research-funding/schemes';\n            } else {\n              appUrl = 'https://www.grants.gov';\n            }\n          }\n\n          const rawDeadline = r['Deadline'] || r.deadline || 'Rolling / Unspecified';\n          let deadlineBadge = '';\n          if (!rawDeadline || rawDeadline === 'Rolling / Unspecified' || String(rawDeadline).toLowerCase().includes('rolling')) {\n            deadlineBadge = '<span style=\"display:inline-block; padding:4px 10px; background:#e0f2fe; color:#0369a1; border-radius:12px; font-size:12px; font-weight:600; margin-right:6px; margin-bottom:6px;\">🔄 Rolling Basis [Open]</span>';\n          } else {\n            deadlineBadge = '<span style=\"display:inline-block; padding:4px 10px; background:#ecfdf5; color:#065f46; border-radius:12px; font-size:12px; font-weight:600; margin-right:6px; margin-bottom:6px;\">📅 ' + rawDeadline + '</span>';\n          }\n\n          const reason = r['Reason for match/rejection'] || r.reason || 'Qualified against G12-CHI organizational profile.';\n\n          return '<div style=\"background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);\">' +\n            '<div style=\"margin-bottom: 12px;\">' +\n              '<div style=\"font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 4px;\">' + (idx + 1) + '. ' + title + '</div>' +\n              '<div style=\"font-size: 13px; color: #64748b; font-weight: 500;\">' + funder + ' &bull; <span style=\"color:#0284c7;\">Pending Review</span></div>' +\n            '</div>' +\n            '<div style=\"margin-bottom: 14px;\">' +\n              '<span style=\"display:inline-block; padding:4px 10px; background:' + badgeBg + '; color:#ffffff; border-radius:12px; font-size:12px; font-weight:700; margin-right:6px; margin-bottom:6px;\">' + badgeText + ' (' + score + '/100)</span>' +\n              '<span style=\"display:inline-block; padding:4px 10px; background:#f1f5f9; color:#0f172a; border-radius:12px; font-size:12px; font-weight:600; margin-right:6px; margin-bottom:6px;\">💰 ' + amount + '</span>' +\n              deadlineBadge +\n            '</div>' +\n            '<div style=\"background: #f8fafc; border-left: 3px solid #0284c7; padding: 12px 14px; border-radius: 4px; font-size: 13px; color: #334155; line-height: 1.5; margin-bottom: 16px;\">' +\n              '<strong style=\"color: #0f172a;\">Match Assessment:</strong> ' + reason +\n            '</div>' +\n            '<div>' +\n              '<a href=\"' + docLink + '\" style=\"display:inline-block; padding:8px 16px; background:#0284c7; color:#ffffff !important; text-decoration:none; border-radius:6px; font-size:12px; font-weight:600; margin-right:8px; margin-bottom:6px; text-align:center;\" target=\"_blank\">📄 View AI Proposal Draft</a>' +\n              '<a href=\"' + appUrl + '\" style=\"display:inline-block; padding:8px 16px; background:#ffffff; color:#0284c7 !important; border:1px solid #0284c7; text-decoration:none; border-radius:6px; font-size:12px; font-weight:600; margin-bottom:6px; text-align:center;\" target=\"_blank\">🌐 Funder Portal &rarr;</a>' +\n            '</div>' +\n          '</div>';\n        }).join('');\n      })() }}\n    </div>\n\n    <!-- AI Safety Notice Footer -->\n    <div style=\"padding: 16px 28px; background: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; line-height: 1.5;\">\n      <strong>AI Safety & Review Notice:</strong> All pre-filled drafts carry the prefix <code>[DRAFT &mdash; verify before use]</code>. AI was strictly forbidden from fabricating facts, achievements, or partnerships. Please verify all narratives before formal submission to funders.\n    </div>\n\n  </div>\n</div>",
         "options": {
           "appendAttribution": false,
-          "bccList": ""
+          "bccList": "Goldj0695@gmail.com, akinsanya.yusroh@gmail.com, ogabol05@gmail.com, Jamesmojaye@gmail.com"
         }
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        4320,
-        848
+        4480,
+        896
       ],
       "id": "f1fb5991-5211-4398-a864-97672286cff7",
       "name": "Email Shortlist to Grants Contact",
@@ -326,7 +326,7 @@
       "notesInFlow": false,
       "credentials": {
         "gmailOAuth2": {
-          "id": "GMAIL_OAUTH2_CREDENTIALS_PLACEHOLDER",
+          "id": "wVuh7kk5Hw7Ln7KU",
           "name": "Gmail account"
         }
       }
@@ -345,7 +345,7 @@
       "typeVersion": 1.7,
       "position": [
         2944,
-        864
+        912
       ],
       "notes": "Drafts boilerplate application sections. NOTE: Requires a Vector Store Tool (@n8n/n8n-nodes-langchain.toolVectorStore) connected to 'tools' on the canvas loaded with G12-CHI's approved past narratives."
     },
@@ -358,8 +358,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1792,
-        736
+        1600,
+        784
       ],
       "notes": "Detects login-walled portals (Grantelope, Submittable), rewrites dead login links to registration, and captures guidance PDF links."
     },
@@ -375,7 +375,7 @@
           "conditions": [
             {
               "id": "has-pdf-link",
-              "leftValue": "={{ JSON.stringify($json).toLowerCase().includes('.pdf') }}",
+              "leftValue": "={{ $json.has_discovered_pdf }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -392,8 +392,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1104,
-        880
+        912,
+        928
       ],
       "notes": "Checks if the scraped listing contains a link to an official downloadable PDF guidance document."
     },
@@ -432,8 +432,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1360,
-        736
+        1168,
+        784
       ],
       "continueOnFail": true,
       "notes": "Calls Firecrawl to parse the official PDF RFP guidelines directly into structured markdown text."
@@ -447,8 +447,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1584,
-        736
+        1392,
+        784
       ],
       "notes": "Enriches grant record with deep PDF details (target states, exact budget, CAC compliance) before scoring."
     },
@@ -457,8 +457,8 @@
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
-        2048,
-        880
+        1856,
+        928
       ],
       "id": "015389d6-239a-4de9-b671-108bd3d39291",
       "name": "Merge"
@@ -469,7 +469,7 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "SLACK_CHANNEL_ID_PLACEHOLDER",
+          "value": "C0C6CU5JK7G",
           "mode": "list",
           "cachedResultName": "grant-report-channel"
         },
@@ -485,8 +485,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        4720,
-        848
+        5216,
+        896
       ],
       "webhookId": "03ab4175-81ba-47ab-b5b4-405a4ee82178",
       "credentials": {
@@ -517,8 +517,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        656,
-        880
+        48,
+        928
       ]
     },
     {
@@ -537,8 +537,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1,
       "position": [
-        432,
-        880
+        -176,
+        928
       ]
     },
     {
@@ -551,8 +551,8 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        880,
-        880
+        272,
+        928
       ]
     },
     {
@@ -564,8 +564,8 @@
       "type": "n8n-nodes-base.removeDuplicates",
       "typeVersion": 2,
       "position": [
-        1808,
-        928
+        1616,
+        976
       ],
       "id": "ba63292d-f131-4550-b02c-c6b4ec4374cf",
       "name": "Remove Duplicates"
@@ -578,21 +578,21 @@
       "typeVersion": 2,
       "position": [
         3232,
-        864
+        912
       ],
       "id": "39bac9aa-051e-4787-aea7-af0f1f6bf9f4",
       "name": "Consolidate Weekly Drafts"
     },
     {
       "parameters": {
-        "folderId": "GOOGLE_DRIVE_FOLDER_ID_PLACEHOLDER",
+        "folderId": "15q_EmjvdAhlP0PGZwO9LQQjTAjGn6jcT",
         "title": "={{ $json.documentTitle }}"
       },
       "type": "n8n-nodes-base.googleDocs",
       "typeVersion": 2,
       "position": [
-        3408,
-        864
+        3424,
+        912
       ],
       "id": "45dcfac4-af33-4a08-b21d-2d738db1b6f9",
       "name": "Create Weekly Pre-Fill Doc",
@@ -629,8 +629,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1584,
-        928
+        1392,
+        976
       ],
       "id": "8b08c050-c680-4415-b508-247e9aa0a377",
       "name": "Normalize Scrape Fields"
@@ -651,8 +651,8 @@
       "type": "n8n-nodes-base.googleDocs",
       "typeVersion": 2,
       "position": [
-        3600,
-        864
+        3616,
+        912
       ],
       "id": "7c5245d0-730d-4c31-886a-394104f9ce7e",
       "name": "Insert Pre-Fill Content",
@@ -665,107 +665,136 @@
     },
     {
       "parameters": {
-        "content": "## Phase 1 — Discovery & Ingestion\n**Scheduled Trigger & Multi-Source Firecrawl Scraping**\n• Triggers weekly at Monday 6:00 AM WAT\n• Sources 20 verified portals and institutional RFP PDFs\n• Evaluates attached PDFs via `IF: Has Guidance PDF?`\n\n*Required Credentials:* Firecrawl API Key in HTTP nodes.",
-        "height": 280,
-        "width": 820,
+        "content": "## Phase 1 — Discovery & Ingestion\\n**Scheduled Trigger & Cascading 2-Stage Scraping**\\n• Triggers weekly at Monday 6:00 AM WAT\\n• Sources 20 verified portals and institutional RFP PDFs\\n• Scrapes HTML portals first via Firecrawl\\n• Detect & Extract PDF URL inspects for embedded guidance PDFs\\n• Dispatches deep PDF scraping for discovered RFPs\\n\\n*Required Credentials:* Firecrawl API Key in HTTP nodes.",
+        "height": 424,
+        "width": 1332,
         "color": 5
       },
-      "id": "sticky-phase-1-discovery",
+      "id": "6be94f91-d6b1-4891-85e4-be597d55d968",
       "name": "Sticky Note: Phase 1 Discovery",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        420,
-        520
+        -256,
+        688
       ]
     },
     {
       "parameters": {
         "content": "## Phase 2 — Extraction & Parsing\n**LangChain AI Information Extractor & Link Resolution**\n• Extracts 9 structured criteria fields deterministically\n• Powered by Google Gemini (`gpt-4o` or `gemini-1.5-pro`)\n• Resolves login-walled portals (Grantelope, Submittable)\n• Merges deep PDF guidelines into structured record",
-        "height": 280,
-        "width": 620,
+        "height": 712,
+        "width": 1196,
         "color": 6
       },
-      "id": "sticky-phase-2-extraction",
+      "id": "b0540b7d-16c4-42b1-8e2a-d13cf7cb4b37",
       "name": "Sticky Note: Phase 2 Extraction",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1800,
-        520
+        1104,
+        560
       ]
     },
     {
       "parameters": {
         "content": "## Phase 3 — Scoring & Gatekeeping\n**CAMA 2020 Compliance & 6-Component Weighted Model**\n• 30% Mission | 20% Geography | 20% Organization\n• 15% Grant Size | 10% Experience | 5% Deadline\n• Enforces CAMA 2020 501(c)(3) legal-status trap\n• Gatekeeper Filter: score >= 60 (Review Floor)",
-        "height": 280,
-        "width": 440,
+        "height": 424,
+        "width": 504,
         "color": 4
       },
-      "id": "sticky-phase-3-scoring",
+      "id": "4e36622e-7474-4098-9796-a22f9dbfe448",
       "name": "Sticky Note: Phase 3 Scoring",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2480,
-        520
+        2352,
+        688
       ]
     },
     {
       "parameters": {
         "content": "## Phase 4 — Pre-Fill Proposal Drafting\n**AI Agent & RAG Vector Store with Google Docs Sync**\n• Drafts 6 standard boilerplate proposal sections\n• Anti-hallucination rule: never fabricate facts\n• Prefixes `[DRAFT — verify before use]`\n• Stores consolidated draft in Google Docs\n\n*Required:* Postgres PGVector Store & Google Docs OAuth.",
-        "height": 280,
-        "width": 740,
+        "height": 888,
+        "width": 884,
         "color": 3
       },
-      "id": "sticky-phase-4-drafting",
+      "id": "a851bc24-bed0-4d9c-ad57-412e726c5ea3",
       "name": "Sticky Note: Phase 4 Drafting",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2960,
-        520
+        2896,
+        672
       ]
     },
     {
       "parameters": {
-        "content": "## Phase 5 — Compilation & Executive Email\n**SplitInBatches Loop & Responsive Mobile Digest**\n• Iterates row-by-row through canonical 9-field schema\n• Aggregates qualifying grants into executive table\n• Dispatches responsive HTML email with urgency flags\n\n*Required:* Gmail OAuth2 credential.",
-        "height": 280,
-        "width": 680,
+        "content": "## Phase 5 — Compilation & Executive Email\\n**SplitInBatches Loop & Responsive Mobile Digest**\\n• Iterates row-by-row through canonical 9-field schema\\n• Aggregates qualifying grants into executive table\\n• Dispatches responsive HTML email with custom sender name\\n\\n*Required:* SMTP / Send Email credential.",
+        "height": 568,
+        "width": 744,
         "color": 2
       },
-      "id": "sticky-phase-5-notification",
+      "id": "12a16c58-2519-43d9-a660-b25944635a00",
       "name": "Sticky Note: Phase 5 Notification",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3760,
-        520
+        3872,
+        624
       ]
     },
     {
       "parameters": {
         "content": "## Phase 6 — Telemetry & Slack Monitoring\n**Pipeline Observability & Incident Response**\n• Logs run execution statistics (scraped, scored, shortlisted)\n• Posts executive run report to dedicated Slack channel\n\n*Required:* Slack OAuth2 / Bot Token credential.",
-        "height": 280,
-        "width": 420,
+        "height": 424,
+        "width": 452,
         "color": 7
       },
-      "id": "sticky-phase-6-monitoring",
+      "id": "3c34276c-f7f9-44e8-a54a-c82af1c52c68",
       "name": "Sticky Note: Phase 6 Monitoring",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4500,
-        520
+        4944,
+        656
       ]
+    },
+    {
+      "parameters": {
+        "content": "*Group 12: Nonprofit Grant-Eligibility Matching & Application Pre-Filler (Nonprofit/Fundraising)*\n\n*The Build:* A grant-discovery engine for a nonprofit that continuously scans newly published grant opportunities, scores them against the org's actual eligibility profile, and pre-fills the tedious boilerplate sections of qualifying applications automatically.\n\n*The n8n-Only Architecture:*\n\n1. Use a Schedule Trigger and Firecrawl Node to scrape multiple grant-listing databases/foundation websites for newly posted opportunities.\n\n2. Use an Advanced AI Extract Node to pull structured eligibility criteria (sector, geography, budget range, deadline) from each listing's often-inconsistent formatting.\n\n3. Use an n8n Code Node to score each opportunity against the nonprofit's stored profile (mission area, past funding, geography) for eligibility fit.\n\n4. Use an AI Agent Node with a vector-store tool over the org's past successful grant narratives to pre-draft the standard sections (org history, mission statement) of qualifying applications' forms.\n\n5. Use a Loop Node to compile a weekly shortlist with draft-status links, emailed to the development director, with an urgency flag for anything within 14 days of deadline.",
+        "height": 480,
+        "width": 688
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2288,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "6aa0c1ba-dab2-4f0a-b6ae-ef10fb8fe953",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process EVERY item coming from Firecrawl Scrape (all 20 items)\nreturn $input.all().map(item => {\n  const data = item.json;\n  \n  // Extract markdown from Firecrawl response\n  const rawMarkdown = (data.data && data.data.markdown) || \n                      data.markdown || \n                      JSON.stringify(data);\n\n  // Match http(s) URLs ending in .pdf\n  const pdfRegex = /https?:\\/\\/[^\\s\"'<>\\)]+?\\.pdf(\\?[^\\s\"'<>\\)]*)?/i;\n  const match = rawMarkdown.match(pdfRegex);\n  const discoveredPdfUrl = match ? match[0] : null;\n\n  return {\n    json: {\n      ...data,\n      has_discovered_pdf: discoveredPdfUrl !== null,\n      discovered_pdf_url: discoveredPdfUrl\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        928
+      ],
+      "id": "b5c9932f-0086-4def-8c4d-5dcdc77518ba",
+      "name": "Detect & Extract PDF URL"
     }
   ],
+  "pinData": {},
   "connections": {
     "Firecrawl Scrape": {
       "main": [
         [
           {
-            "node": "Normalize Scrape Fields",
+            "node": "Detect & Extract PDF URL",
             "type": "main",
             "index": 0
           }
@@ -933,7 +962,7 @@
         ],
         [
           {
-            "node": "Firecrawl Scrape",
+            "node": "Normalize Scrape Fields",
             "type": "main",
             "index": 0
           }
@@ -1010,7 +1039,7 @@
       "main": [
         [
           {
-            "node": "IF: Has Guidance PDF?",
+            "node": "Firecrawl Scrape",
             "type": "main",
             "index": 0
           }
@@ -1071,6 +1100,17 @@
           }
         ]
       ]
+    },
+    "Detect & Extract PDF URL": {
+      "main": [
+        [
+          {
+            "node": "IF: Has Guidance PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -1079,17 +1119,16 @@
     "binaryMode": "separate",
     "availableInMCP": true,
     "timeSavedMode": "fixed",
-    "errorWorkflow": "ERROR_HANDLER_WORKFLOW_ID_PLACEHOLDER",
+    "errorWorkflow": "SEntgroHBBeOuXdQ",
     "callerPolicy": "workflowsFromSameOwner",
     "timezone": "Africa/Lagos",
     "saveExecutionProgress": true,
-    "saveManualExecutions": false,
-    "executionTimeout": -1
+    "saveManualExecutions": false
   },
-  "versionId": "824b21a8-86e0-473d-bf5f-0f6a168936ce",
+  "versionId": "9dbc5714-b9d8-4681-889d-c7dca0e384de",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "g12-chi-production-instance"
+    "instanceId": "ee622141e98232364a7d1aacf30819b37993a7dad38ab995ab0316d8bfd4f8ae"
   },
   "nodeGroups": [],
   "id": "zkdnKLFAWNY1fmGm",

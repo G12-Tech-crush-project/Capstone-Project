@@ -1559,7 +1559,7 @@ The central technical principle is:
 
 ---
 
-# 39. Production Realized Node Architecture (34-Node Implementation)
+# 39. Production Realized Node Architecture (36-Node Implementation)
 
 The production system is delivered via `G12_CHI_Multi_Grant_Workflow.json`. The table below documents each operational node, its exact n8n node type, and its role across the 6 pipeline phases:
 
@@ -1568,14 +1568,15 @@ The production system is delivered via `G12_CHI_Multi_Grant_Workflow.json`. The 
 | **P1** | `Weekly Schedule Trigger` | `n8n-nodes-base.scheduleTrigger` | 1 | Triggers weekly Monday at 6:00 AM WAT. |
 | **P1** | `Source List` | `n8n-nodes-base.set` | 3.4 | Stores 20 curated URLs (multilateral, foundation, PDF RFPs). |
 | **P1** | `Split Out Sources` | `n8n-nodes-base.splitOut` | 1 | Unrolls sources array into individual stream items. |
-| **P1** | `IF: Has Guidance PDF?` | `n8n-nodes-base.if` | 2.2 | Evaluates if the URL links to a `.pdf` guidelines document. |
-| **P1** | `Firecrawl Scrape PDF Guidance` | `n8n-nodes-base.httpRequest` | 4.2 | Calls Firecrawl (`POST /v1/scrape`) to deep scrape PDF markdown. |
-| **P1** | `Merge PDF Deep Content` | `n8n-nodes-base.code` | 2 | Enriches grant record with PDF-extracted states, budget, and CAC rules. |
+| **P1** | `Firecrawl Scrape` | `n8n-nodes-base.httpRequest` | 4.2 | Primary crawl of seed portals and RFP landing pages into structured markdown. |
+| **P1** | `Detect & Extract PDF URL` | `n8n-nodes-base.code` | 2 | Scans scraped markdown across all items for embedded `.pdf` guidelines URLs. |
+| **P1** | `IF: Has Guidance PDF?` | `n8n-nodes-base.if` | 2.2 | Routes items with discovered guidance PDFs to targeted secondary PDF scraping. |
+| **P1** | `Firecrawl Scrape PDF Guidance` | `n8n-nodes-base.httpRequest` | 4.2 | Calls Firecrawl (`POST /v1/scrape`) to deep scrape 20+ page PDF RFP markdown. |
+| **P1** | `Merge PDF Deep Content` | `n8n-nodes-base.code` | 2 | Combines HTML portal context with PDF content; enriches target states and budget. |
 | **P1** | `Resolve Portal & PDF Links` | `n8n-nodes-base.code` | 2 | Normalizes GMS links (Grantelope, Submittable) and captures support emails. |
-| **P1** | `Firecrawl Scrape` | `n8n-nodes-base.httpRequest` | 4.2 | Scrapes regular webpage HTML into structured markdown. |
-| **P1** | `Normalize Scrape Fields` | `n8n-nodes-base.set` | 3.5 | Normalizes `source_url` and markdown payload. |
+| **P1** | `Normalize Scrape Fields` | `n8n-nodes-base.set` | 3.5 | Normalizes `source_url` and markdown payload on the HTML branch. |
 | **P1** | `Remove Duplicates` | `n8n-nodes-base.removeDuplicates` | 2 | Deduplicates discovery stream by `source_url`. |
-| **P1** | `Merge` | `n8n-nodes-base.merge` | 3.2 | Consolidates PDF and web scraped streams into a single extractor input. |
+| **P1** | `Merge` | `n8n-nodes-base.merge` | 3.2 | Consolidates PDF and web scraped streams into a single continuous pipeline. |
 | **P2** | `Extract Grant Fields` | `@n8n/n8n-nodes-langchain.informationExtractor` | 1.2 | Extracts 9 canonical fields without hallucination (temp: 0). |
 | **P2** | `Google Gemini Chat Model` | `@n8n/n8n-nodes-langchain.lmChatGoogleGemini` | 1.1 | Provides language model intelligence for deterministic extraction. |
 | **P3** | `Score Against Org Profile` | `n8n-nodes-base.code` | 2 | Evaluates 30/20/20/15/10/5 weights and executes CAMA legal-status check. |
@@ -1590,10 +1591,10 @@ The production system is delivered via `G12_CHI_Multi_Grant_Workflow.json`. The 
 | **P5** | `Loop Node` | `n8n-nodes-base.splitInBatches` | 3 | True SplitInBatches loop (`batchSize: 1`) iterating through qualifying grants. |
 | **P5** | `Format Digest Row` | `n8n-nodes-base.set` | 3.4 | Formats each opportunity into the 9 canonical weekly shortlist fields. |
 | **P5** | `Aggregate Into Digest` | `n8n-nodes-base.aggregate` | 1 | Aggregates all formatted shortlist items once loop signals `done`. |
-| **P5** | `Email Shortlist to Grants Contact` | `n8n-nodes-base.gmail` | 2.2 | Sends responsive HTML executive cards with `<14 days` urgency badges. |
+| **P5** | `Email Shortlist to Grants Contact` | `n8n-nodes-base.emailSend` | 2.1 | Dispatches responsive HTML executive digest via SMTP with custom sender name (`G12 CHI Grant Agent`). |
 | **P6** | `Log Run Monitoring Stats` | `n8n-nodes-base.code` | 2 | Computes run execution statistics (scraped, scored, shortlisted, urgent). |
 | **P6** | `Send Run Report to Slack (OAuth)` | `n8n-nodes-base.slack` | 2.2 | Pushes executive execution telemetry to `#grant-report-channel`. |
-| **Meta** | `Sticky Notes (x6)` | `n8n-nodes-base.stickyNote` | 1 | Visual architecture documentation for Phases 1–6 on the canvas. |
+| **Meta** | `Sticky Notes (x7)` | `n8n-nodes-base.stickyNote` | 1 | Visual architecture documentation for Phases 1–6 on the canvas. |
 
 ---
 

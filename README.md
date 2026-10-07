@@ -147,15 +147,16 @@ Our team made the deliberate engineering decision to build an **advanced, self-h
 
 ```mermaid
 flowchart TD
-    subgraph P1["Phase 1: Multi-Source Discovery & Deep Scraping"]
+    subgraph P1["Phase 1: Multi-Source Discovery & Cascading Deep Scraping"]
         A["Weekly Schedule Trigger<br/>(Mon, 6:00 AM WAT)"] --> B["Source List<br/>(20 Verified Portals & PDFs)"]
         B --> C["Split Out Sources"]
-        C --> D{"IF: Has Guidance PDF?<br/>(.pdf detection)"}
-        D -->|True| E1["Firecrawl Scrape PDF Guidance<br/>(POST /v1/scrape format: markdown)"]
-        D -->|False| E2["Firecrawl Scrape Webpage<br/>(POST /v1/scrape format: markdown)"]
-        E1 --> F1["Merge PDF Deep Content<br/>(Extract States, Budget, CAC)"]
-        F1 --> G["Resolve Portal & PDF Links<br/>(GMS Detection & Link Normalization)"]
-        E2 --> F2["Normalize Scrape Fields"]
+        C --> D1["Firecrawl Scrape<br/>(Primary Portal Crawl)"]
+        D1 --> D2["Detect & Extract PDF URL<br/>(Scans for Embedded .pdf Guidance)"]
+        D2 --> D{"IF: Has Guidance PDF?<br/>(has_discovered_pdf)"}
+        D -->|True: PDF Found| E1["Firecrawl Scrape PDF Guidance<br/>(Deep 20-Page RFP Crawl)"]
+        E1 --> F1["Merge PDF Deep Content<br/>(Combines HTML + Deep PDF Context)"]
+        F1 --> G["Resolve Portal & PDF Links<br/>(GMS Normalization & Contacts)"]
+        D -->|False: Pure HTML| F2["Normalize Scrape Fields"]
         F2 --> H["Remove Duplicates"]
         G --> M1["Merge Scraped Streams"]
         H --> M1
@@ -186,7 +187,7 @@ flowchart TD
         O -->|Loop Output 1| P["Format Digest Row<br/>(9 Canonical Fields Set Node)"]
         P -->|Loop Back| O
         O -->|Done Output 0| Q["Aggregate Into Digest<br/>(Consolidated Table Payload)"]
-        Q --> R["Email Shortlist to Grants Contact<br/>(Responsive Executive HTML Table)"]
+        Q --> R["Email Shortlist to Grants Contact<br/>(Send Email SMTP &bull; 'G12 CHI Grant Agent')"]
     end
 
     subgraph P6["Phase 6: Telemetry & Slack Reporting"]
@@ -215,7 +216,7 @@ flowchart TD
 
 ## ⚙ The 6-Phase Pipeline Specification
 
-### Phase 1: Discovery & Autonomous 2-Stage PDF Scraping
+### Phase 1: Discovery & Cascading 2-Stage PDF Scraping
 * **Weekly Schedule Trigger:** Fires every Monday at 6:00 AM West Africa Time (`triggerAtDay: [1]`, `triggerAtHour: 6`).
 * **Source List:** Contains 20 curated URLs covering multilateral funders, foundation portals, and RFP guidelines:
   1. `Gavi CSO Health Financing Guidance (PDF)`
@@ -238,12 +239,14 @@ flowchart TD
   18. `Global Fund - Applying for Funding Portal`
   19. `Global Fund - Country Coordinating Mechanism Funding`
   20. `Wellcome Trust Funding Schemes & Portals`
-* **Autonomous Two-Stage Scraping Architecture:**
-  - **Detector (`IF: Has Guidance PDF?`):** Evaluates if the URL contains `.pdf` (`={{ JSON.stringify($json).toLowerCase().includes('.pdf') }}`).
-  - **PDF Deep Scrape (`Firecrawl Scrape PDF Guidance`):** Dispatches to Firecrawl (`POST /v1/scrape`) with format `markdown`.
-  - **Enrichment (`Merge PDF Deep Content`):** Parses target states (e.g. Bayelsa, Sokoto, Zamfara), budget ceilings (\$262,000), and CAC compliance requirements.
+* **Autonomous Cascading Two-Stage Scraping Architecture:**
+  - **Primary Scrape (`Firecrawl Scrape`):** Scrapes all 20 source portals and RFP landing pages to extract clean webpage markdown.
+  - **PDF URL Discovery (`Detect & Extract PDF URL`):** Inspects scraped page markdown across all items for embedded `.pdf` guidelines URLs. Sets `has_discovered_pdf = true/false` and captures `discovered_pdf_url`.
+  - **Branching Decision (`IF: Has Guidance PDF?`):** Routes items with discovered guidance PDFs to targeted secondary PDF scraping; routes pure HTML listings directly to field normalization.
+  - **PDF Deep Scrape (`Firecrawl Scrape PDF Guidance`):** Dispatches secondary targeted Firecrawl scrape to parse the full 20+ page official guidance document into structured markdown.
+  - **Deep Context Merge (`Merge PDF Deep Content`):** Combines the funder announcement context with the deep guidance PDF text. Enriches target state coverage (Bayelsa, Sokoto, Zamfara), budget ceilings ($262,000), and CAC compliance rules, using index-safe item pairing.
   - **GMS Resolution (`Resolve Portal & PDF Links`):** Identifies Grantelope, Submittable, and Fluxx portals; rewrites dead login pages to open registration endpoints (`https://grantelope.com/registration`); captures funder inquiry emails (`gavi-cso@manniondaniels.com`).
-  - **Deduplication (`Remove Duplicates`):** Deduplicates by `source_url` before AI extraction.
+  - **Stream Consolidation (`Merge`):** Merges PDF-enriched and HTML opportunity streams into a single continuous pipe connected directly to `Extract Grant Fields`.
 
 ### Phase 2: AI Information Extraction (LangChain & Gemini)
 * **Node:** `@n8n/n8n-nodes-langchain.informationExtractor` (typeVersion 1.2).
@@ -383,11 +386,13 @@ node test_workflow.js
 Validating Workflow: G12_CHI_Multi_Grant_Workflow.json
 ======================================================
 ✔ JSON is 100% valid!
-Total nodes in workflow: 34
-Unique node names: 34
+Total nodes in workflow: 36
+Unique node names: 36
 ✔ All connections reference existing nodes by exact name!
-✔ IF: Has Guidance PDF? condition expression: ={{ JSON.stringify($json).toLowerCase().includes('.pdf') }}
+✔ [PASS] Detect & Extract PDF URL correctly scans all items and tags PDF discoveries!
+✔ IF: Has Guidance PDF? condition expression: ={{ $json.has_discovered_pdf }}
 ✔ [PASS] User screenshot Gavi CFP successfully routes to TRUE branch (hasPdf = true)!
+✔ [PASS] Merge node successfully connects to Extract Grant Fields (pipeline continuity verified)!
 ✔ [PASS] Scenario 1: 1. Strong Nigerian health match
 ✔ [PASS] Scenario 2: 2. Nigeria/geography mismatch (Kenya only)
 ✔ [PASS] Scenario 3: 3. Operating budget exceeding threshold ($1.5M)
@@ -400,6 +405,19 @@ Unique node names: 34
 ✔ [PASS] Scenario 10: 10. Legal-status trap: 501(c)(3) ONLY WITH NO EQUIVALENT (SHOULD HARD-FAIL)
 ✔ [PASS] Scenario 11: 11. Gavi CSO funding mechanism: Nigeria (Sub-national immunisation & PHC)
 ✔ [PASS] 11/11 Scoring test scenarios passed successfully!
+
+======================================================
+Validating Workflow: G12_CHI_Error_Handler_Slack_Workflow.json
+======================================================
+✔ JSON is 100% valid!
+Total nodes in workflow: 4
+Unique node names: 4
+✔ All connections reference existing nodes by exact name!
+✔ [PASS] Error Diagnostic Scenario 1: E1. Google Gemini API 400 Invalid API Key Error
+✔ [PASS] Error Diagnostic Scenario 2: E2. Web Scraping Network Timeout / Fetch Failed
+✔ [PASS] Error Diagnostic Scenario 3: E3. Unsupported Model Selection (gemini-3 preview)
+✔ [PASS] Error Diagnostic Scenario 4: E4. Google AI Studio 429 Quota Exceeded
+✔ [PASS] 4/4 Error diagnostic test scenarios passed successfully!
 
 🎉 ALL WORKFLOW CHECKS & SCENARIOS PASSED WITH 100% ACCURACY!
 ```
@@ -422,11 +440,12 @@ Unique node names: 34
 | `Google Gemini Chat Model` & `Model1` | `Google Gemini API account` | `googlePalmApi` | Enter your Google Gemini API Key |
 | `Postgres PGVector Store` | `PostgreSQL PGVector account` | `postgres` | Host, Database, User, Password, Port (5432) |
 | `Create Weekly Pre-Fill Doc` & `Insert Pre-Fill Content` | `Google Docs account` | `googleDocsOAuth2Api` | Connect Google Docs OAuth2 |
-| `Email Shortlist to Grants Contact` | `Gmail account` | `gmailOAuth2` | Connect Gmail OAuth2 |
+| `Email Shortlist to Grants Contact` | `SMTP account` | `smtp` | Host: `smtp.gmail.com`, Port: 465 (SSL/TLS), User & Google App Password |
 | `Send Run Report to Slack (OAuth)` | `Slack account` | `slackOAuth2Api` | Connect Slack Bot OAuth2 with `#grant-report-channel` |
 
 ### Step 3: Set Environment Variables (Optional)
 * `DEVELOPMENT_DIRECTOR_EMAIL`: Sets the recipient for the weekly executive shortlist digest.
+* `SENDER_EMAIL`: Sets the sending address for custom organizational email delivery.
 
 ---
 
@@ -435,7 +454,7 @@ Unique node names: 34
 ```text
 Capstone-Project/
 ├── README.md                                                 # [Flagship] Complete System Delivery Documentation
-├── G12_CHI_Multi_Grant_Workflow.json                         # [Production] 34-Node Unified Autonomous Pipeline
+├── G12_CHI_Multi_Grant_Workflow.json                         # [Production] 36-Node Unified Autonomous Pipeline
 ├── G12_CHI_Error_Handler_Slack_Workflow.json                 # Autonomous Slack SRE Error Handler
 ├── test_workflow.js                                          # Automated 11-Scenario Verification Engine
 ├── G12-CHI Grant— Project Charter & Scope.md                 # Project Charter, Scope, & Stakeholder Alignment

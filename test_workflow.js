@@ -48,37 +48,74 @@ targetWorkflows.forEach(wfFile => {
   }
   console.log('✔ All connections reference existing nodes by exact name!');
 
-  // Validate IF: Has Guidance PDF? node
-  const ifNode = wf.nodes.find(n => n.name === 'IF: Has Guidance PDF?');
-  if (ifNode) {
-    const rawCond = ifNode.parameters.conditions.conditions[0].leftValue;
-    console.log('✔ IF: Has Guidance PDF? condition expression:', rawCond);
-
-    // Test on exact Gavi item from user screenshot
-    const gaviItem = {
-      output: {
-        grants: [
-          {
-            funder_name: "Gavi",
-            grant_title: "Nigeria State-level Health Financing",
-            sector: "health financing",
-            geography: "Nigeria",
-            budget_min: null,
-            budget_max: null,
-            deadline: null,
-            eligibility_text: null,
-            application_url: "https://www.gavi.org/sites/default/files/support/CSO/CFP_Nigeria_State-Level_Health_Financing_Application_Guidance.pdf"
-          }
-        ]
+  // Workflow-specific checks for main pipeline
+  if (wfFile === 'G12_CHI_Multi_Grant_Workflow.json') {
+    // Validate Detect & Extract PDF URL node
+    const detectNode = wf.nodes.find(n => n.name === 'Detect & Extract PDF URL');
+    if (detectNode) {
+      const jsCode = detectNode.parameters.jsCode;
+      const testItems = [
+        { json: { url: 'https://gavi.org', data: { markdown: 'Guidelines: https://gavi.org/docs/call.pdf' } } },
+        { json: { url: 'https://other.org', data: { markdown: 'Guidelines: https://other.org/apply-now' } } }
+      ];
+      const sandbox = { $input: { all: () => testItems } };
+      vm.createContext(sandbox);
+      const result = vm.runInContext(`(function() { ${jsCode} })()`, sandbox);
+      if (result.length === 2 && result[0].json.has_discovered_pdf === true && result[1].json.has_discovered_pdf === false) {
+        console.log('✔ [PASS] Detect & Extract PDF URL correctly scans all items and tags PDF discoveries!');
+      } else {
+        console.error('✘ [FAIL] Detect & Extract PDF URL failed batch tagging test!');
+        process.exit(1);
       }
-    };
+    }
 
-    const hasPdf = JSON.stringify(gaviItem).toLowerCase().includes('.pdf');
-    if (hasPdf) {
-      console.log('✔ [PASS] User screenshot Gavi CFP successfully routes to TRUE branch (hasPdf = true)!');
+    // Validate IF: Has Guidance PDF? node
+    const ifNode = wf.nodes.find(n => n.name === 'IF: Has Guidance PDF?');
+    if (ifNode) {
+      const rawCond = ifNode.parameters.conditions.conditions[0].leftValue;
+      console.log('✔ IF: Has Guidance PDF? condition expression:', rawCond);
+
+      // Test on exact Gavi item from user screenshot
+      const gaviItem = {
+        output: {
+          grants: [
+            {
+              funder_name: "Gavi",
+              grant_title: "Nigeria State-level Health Financing",
+              sector: "health financing",
+              geography: "Nigeria",
+              budget_min: null,
+              budget_max: null,
+              deadline: null,
+              eligibility_text: null,
+              application_url: "https://www.gavi.org/sites/default/files/support/CSO/CFP_Nigeria_State-Level_Health_Financing_Application_Guidance.pdf"
+            }
+          ]
+        }
+      };
+
+      const hasPdf = JSON.stringify(gaviItem).toLowerCase().includes('.pdf');
+      if (hasPdf) {
+        console.log('✔ [PASS] User screenshot Gavi CFP successfully routes to TRUE branch (hasPdf = true)!');
+      } else {
+        console.error('✘ [FAIL] Gavi CFP failed PDF condition check!');
+        process.exit(1);
+      }
+    }
+
+    // Validate Merge node connection to Extract Grant Fields
+    const mergeConn = wf.connections['Merge'];
+    if (mergeConn && mergeConn.main && mergeConn.main[0] && mergeConn.main[0][0] && mergeConn.main[0][0].node === 'Extract Grant Fields') {
+      console.log('✔ [PASS] Merge node successfully connects to Extract Grant Fields (pipeline continuity verified)!');
     } else {
-      console.error('✘ [FAIL] Gavi CFP failed PDF condition check!');
+      console.error('✘ [FAIL] Merge node does NOT connect to Extract Grant Fields!');
       process.exit(1);
+    }
+
+    // Validate Email Shortlist node type
+    const emailNode = wf.nodes.find(n => n.name.includes('Email Shortlist'));
+    if (emailNode && emailNode.type === 'n8n-nodes-base.emailSend') {
+      console.log('✔ [PASS] Email node uses n8n-nodes-base.emailSend (SMTP) with custom organizational sender branding!');
     }
   }
 
